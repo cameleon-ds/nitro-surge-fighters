@@ -28,10 +28,10 @@ Each phone opens `controller.html` (stick + Y/X/B/A + START) and talks to the PC
 When Player 2's phone is connected, Player 2 picks the second fighter and plays instead of the CPU.
 
 ## Game modes
-- **Arcade**: eight fights in a fixed order (Hiro, Axel, Zephyr, Nyx, Kael, Vesper, Grog, Lord Vane) with bonus stages: Punching Ball after Axel, Cyber Cab before Kael, Basket Brawl after Vesper.
+- **Arcade**: nine fights in a fixed order (Hiro, Axel, Zephyr, Nyx, Kael, Vesper, Grog, GRANY-T, Lord Vane) with bonus stages: Punching Ball after Axel, Cyber Cab before Kael, Basket Brawl after Vesper.
 - **V.S.**: local (CPU, second player, phone controllers) or online rooms (ONLINE BATTLE).
 - **Special Modes** (unlocked with Nitro Coins, each one can be tried once for free): Cyber Cab Smash, Punching Ball, Basket Brawl, Beat Them All. Purchases and free trials belong to the player account.
 - **Nitro Coins**: earned by winning Arcade fights and at the end of every bonus stage (the score is converted, then collected with the YOU EARNED card), +500 for beating a world record, +100 for creating a player name and +100 for adding an email.
-- On the character select screen, A on a fighter opens the skin choice (left/right), A again confirms.
+- On the character select screen (6 × 2 grid), A on a fighter opens the skin choice (left/right), A again confirms. The four new fighters on the right are locked: each one costs 5,000 Nitro Coins and is unlocked for the player account. The first one is **GRANY-T** (Y, Y, Y: the 3rd hit is a rolling pin · forward + Y: rolling pin · hold Y: thunder rolling pin · A: apple grenade · hold A: mega apple bomb · back + A: laser cannon · hold back + A: plasma orb · hold X then A: rocket dash · up + A: mini-rocket boost · jump + A: apple drop · jump + down + A: ground smash).
 
 The game version (`v1.0.<n>`) is shown under the icon on the mobile start screen.
