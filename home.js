@@ -4,23 +4,24 @@
   const fighters = [
     {name:'Hiro', file:'hiro', pixel:'hiro-pixel-from.png', tags:['Balanced','Fire technique'], bio:'A disciplined all-rounder with reliable strikes and powerful fire-based specials.'},
     {name:'Axel', file:'axel', pixel:'axel-pixel-from.png', tags:['Pressure','Flame rush'], bio:'A hard-hitting brawler who turns close-range pressure into explosive momentum.'},
-    {name:'Zephyr', file:'zephyr', pixel:'zephyr-pixel-form.png', tags:['Range','Wind projectiles'], bio:'A precise fighter who controls space with aerial movement and ranged attacks.'},
-    {name:'Nyx', file:'nyx', pixel:'nyx-pixel-form.png', tags:['Mobility','Arcane fire'], bio:'A swift, elusive fighter whose movement and flame attacks keep opponents guessing.'},
+    {name:'Zephyr', file:'zephyr', artV:4, pixel:'zephyr-pixel-form.png?v=2', tags:['Range','Wind projectiles'], bio:'A precise fighter who controls space with aerial movement and ranged attacks.'},
+    {name:'Nyx', file:'nyx', pixel:'nyx-pixel-form.png?v=2', tags:['Mobility','Arcane fire'], bio:'A swift, elusive fighter whose movement and flame attacks keep opponents guessing.'},
     {name:'Kael', file:'kael', pixel:'kael-pixel-form.png', tags:['Power','Energy attacks'], bio:'A relentless bruiser built around heavy attacks and punishing energy strikes.'},
-    {name:'Vesper', file:'vesper', pixel:'vesper-pixel-form.png', tags:['Speed','Echo attacks'], bio:'A fast technical fighter who chains acrobatic kicks into electric blue echoes.'},
-    {name:'Grog', file:'grog', pixel:'grog-pixel-form.png', tags:['Heavyweight','Ground fire'], bio:'A towering powerhouse who brings crushing blows and ground-level fire.'},
-    {name:'Lord Vane', file:'vane', pixel:'vane-pixel-form.png', tags:['Control','Dark energy'], bio:'A composed combatant who mixes measured strikes with controlled energy attacks.'}
+    {name:'Vesper', file:'vesper', pixel:'vesper-pixel-form.png?v=2', tags:['Speed','Echo attacks'], bio:'A fast technical fighter who chains acrobatic kicks into electric blue echoes.'},
+    {name:'Grog', file:'grog', pixel:'grog-pixel-form.png?v=2', tags:['Heavyweight','Ground fire'], bio:'A towering powerhouse who brings crushing blows and ground-level fire.'},
+    {name:'Lord Vane', file:'vane', pixel:'vane-pixel-form.png', tags:['Control','Dark energy'], bio:'A composed combatant who mixes measured strikes with controlled energy attacks.'},
+    {name:'GRANY-T', file:'granyt', art:'card_granyt.webp?v=1', pixel:'granyt-pixel-form.png?v=1', price:'5 000', tags:['Unlockable','Apple bombs'], bio:'A Terminator grandma with robot limbs, explosive apples, a laser cannon and a thunder rolling pin.'}
   ];
   const track = document.getElementById('fighter-track');
   let fighterIndex = 0;
   const pad = n => String(n + 1).padStart(2, '0');
   function makeFighter(f, i) {
-    const slide = document.createElement('article'); slide.className = 'fighter-slide'; slide.dataset.reveal = ''; slide.dataset.index = pad(i); slide.setAttribute('aria-label', `${f.name}, fighter ${i + 1} of 8`);
+    const slide = document.createElement('article'); slide.className = 'fighter-slide'; slide.dataset.reveal = ''; slide.dataset.index = pad(i); slide.setAttribute('aria-label', `${f.name}, fighter ${i + 1} of ${fighters.length}`);
     const artPanel = document.createElement('div'); artPanel.className = 'fighter-art-panel';
-    const art = document.createElement('img'); art.className = 'fighter-art'; art.dataset.parallax = '0.085'; art.src = `sel_${f.file}.webp?v=3`; art.alt = `${f.name} character artwork`; art.loading = i < 2 ? 'eager' : 'lazy';
+    const art = document.createElement('img'); art.className = 'fighter-art'; art.dataset.parallax = '0.085'; art.src = f.art || `sel_${f.file}.webp?v=${f.artV || 3}`; art.alt = `${f.name} character artwork`; art.loading = i < 2 ? 'eager' : 'lazy';
     artPanel.appendChild(art);
     const copy = document.createElement('div'); copy.className = 'fighter-copy';
-    const number = document.createElement('span'); number.className = 'fighter-number'; number.textContent = `FIGHTER ${pad(i)} / 08`;
+    const number = document.createElement('span'); number.className = 'fighter-number'; number.textContent = `FIGHTER ${pad(i)} / ${pad(fighters.length - 1)}`;
     const title = document.createElement('h3'); title.textContent = f.name;
     const bio = document.createElement('p'); bio.textContent = f.bio;
     const tags = document.createElement('div'); tags.className = 'fighter-tags'; f.tags.forEach(tag => { const el = document.createElement('span'); el.textContent = tag; tags.appendChild(el); });
@@ -36,7 +37,7 @@
       art.addEventListener('load', paintPixel, {once:true}); if (art.complete) paintPixel();
     }
     pxCard.append(pxLabel, pixelPreview);
-    versions.append(hdCard,pxCard); copy.append(number,title,bio,tags,versions);
+    versions.append(hdCard,pxCard); let unlock = null; if (f.price) { unlock = document.createElement('div'); unlock.className = 'fighter-unlock'; unlock.innerHTML = `<button class="special-price" type="button" data-coins-info data-coins-kicker="ARCADE MODE · UNLOCK NEW FIGHTERS" aria-label="${f.name} costs ${f.price} Nitro Coins. How to earn Nitro Coins"><img src="gemme-green.png" alt="" width="32" height="32"><b>${f.price}</b><small>NITRO COINS</small><span class="special-price-arrow" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"><path d="M7 17 17 7M9 7h8v8"/></svg></span></button><span class="price-hint" aria-hidden="true"><span>SEE HOW TO EARN NITRO COINS</span></span>`; } copy.append(...[number,title,unlock,bio,tags,versions].filter(Boolean));
     slide.append(artPanel,copy); return slide;
   }
   fighters.forEach((f,i) => track.appendChild(makeFighter(f,i)));
@@ -138,7 +139,7 @@
   if(coinsModal){
     const reduceCoins=matchMedia('(prefers-reduced-motion: reduce)').matches;let coinsOpener=null,coinsClosing=false;
     function closeCoins(){if(coinsModal.hidden||coinsClosing)return;const done=()=>{coinsModal.classList.remove('is-closing');coinsModal.hidden=true;coinsModal.setAttribute('aria-hidden','true');document.body.style.overflow='';coinsClosing=false;coinsOpener?.focus();};if(reduceCoins)return done();coinsClosing=true;coinsModal.classList.add('is-closing');setTimeout(done,280);}
-    document.querySelectorAll('[data-coins-info]').forEach(btn=>btn.addEventListener('click',()=>{coinsOpener=btn;coinsModal.hidden=false;coinsModal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';document.getElementById('coins-modal-close').focus();}));
+    document.querySelectorAll('[data-coins-info]').forEach(btn=>btn.addEventListener('click',()=>{coinsOpener=btn;const kick=coinsModal.querySelector('.coins-head .record-kicker');if(kick){kick.dataset.def??=kick.textContent;kick.textContent=btn.dataset.coinsKicker||kick.dataset.def;}coinsModal.hidden=false;coinsModal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';document.getElementById('coins-modal-close').focus();}));
     document.getElementById('coins-modal-close').addEventListener('click',closeCoins);
     coinsModal.addEventListener('click',e=>{if(e.target.closest('[data-close-coins]'))closeCoins();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!coinsModal.hidden)closeCoins();});

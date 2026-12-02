@@ -387,6 +387,7 @@
     kael:   { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 62,   special: 'sonic', fb: ['#ffffff','#c8f8ff','#5af0ff','#1a78d0'], tips: { punch_1:[83,48], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } },
     vesper: { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 60.5, special: 'holo', fb: ['#ffffff','#c8f8ff','#3af0ff','#c83aff'], tips: { punch_1:[83,48], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } },
     grog:   { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1','gq0','gq1'], cx: 62.5, special: 'quake', fb: ['#ffffff','#a8f4ff','#2fb4ff','#1458c4'], tips: { punch_1:[85,44], kick_1:[89,46], fpunch_1:[87,44], special_1:[82,48] } },
+    granyt: { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 61.5, special: 'apple', fb: ['#ffffff','#ffb0a0','#ff3a2a','#8a0a10'], tips: { punch_1:[89,47], kick_1:[88,48], fpunch_1:[95,60], upper_0:[90,60], special_1:[83,46] } },
     vane:   { f: ['idle_0','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 61,   special: 'void', fb: ['#ffffff','#e0b0ff','#8a2ad0','#2a0a4a'], tips: { punch_1:[83,48], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } }
   };
   const VIEW_TOP = 18, VIEW_H = 76 - VIEW_TOP + 5;            // feet are on row 75 of each frame           // sprite rows shown (head room → feet + floor)
@@ -426,10 +427,11 @@
 
   const movePlayers = [];
   document.querySelectorAll('.fighter-slide').forEach(slide => {
-    const key = (slide.querySelector('.fighter-art')?.getAttribute('src') || '').match(/sel_([a-z]+)\./)?.[1];
+    const key = (slide.querySelector('.fighter-art')?.getAttribute('src') || '').match(/(?:sel|card)_([a-z]+)\./)?.[1];
     const data = MOVES[key]; const versions = slide.querySelector('.fighter-versions');
     if (!data || !versions) return;
-    const sheet = new Image(); sheet.src = `fighter-moves/${key}.png?v=5`;
+    const SHEET_V = { zephyr: 7, nyx: 7, vesper: 7, grog: 7, granyt: 1 };   // version par planche : l'augmenter quand fighter-moves/<clé>.png est refaite
+    const sheet = new Image(); sheet.src = `fighter-moves/${key}.png?v=${SHEET_V[key] || 6}`;
     const pxCard = versions.querySelectorAll('.version-card')[1];
     const makeCard = (mode, label, card) => {
       // Axel's special is his FIRE LEAP (game state 'fjump'): a small hop on the spot, fist forward in flames
@@ -445,6 +447,8 @@
         ? { w: 124, off: .2, steps: [['idle_0', 560], ['special_0', 120], ['special_1', 420], ['idle_0', 1500]] }
         : mode === 'special' && data.special === 'sonic'   // Kael's SONIC WAVE: a straight right that fires a long electric wave
         ? { w: 124, off: .2, steps: [['idle_0', 560], ['fpunch_0', 90], ['fpunch_1', 300], ['fpunch_0', 170], ['idle_0', 1300]] }
+        : mode === 'special' && data.special === 'apple'   // GRANY-T's APPLE MINE: she throws an apple in an arc, it rolls, blinks and blows up
+        ? { w: 124, off: .2, steps: [['idle_0', 560], ['special_0', 220], ['special_1', 380], ['idle_0', 2000]] }
         : mode === 'special' && data.special === 'flask'   // Nyx's MAGMA FLASK: she throws her pink flask in an arc, it bursts into a fire puddle
         ? { w: 124, off: .2, steps: [['idle_0', 560], ['special_0', 220], ['punch_1', 380], ['idle_0', 1700]] }
         : mode === 'special' && data.special === 'galeblade'
@@ -671,6 +675,36 @@
         const gr = g.createRadialGradient(x0 - 8, y, 0, x0 - 8, y, 10); gr.addColorStop(0, 'rgba(200,250,255,.9)'); gr.addColorStop(1, 'rgba(26,120,208,0)');
         g.fillStyle = gr; g.fillRect(x0 - 20, y - 12, 24, 24); g.restore();
       }
+    } else if (p.mode === 'special' && !reduce && data.special === 'apple') {
+      // port of GRANY-T's apple (state 'gapple'): thrown in a spinning arc, rolls on the floor, red LED blinks faster, then explodes
+      const launch = steps[0][1] + steps[1][1], fr = (tLoop - launch) / 16.67, gy = 76 - VIEW_TOP, tick = now / 16.67;
+      const x0 = ox + 82, y0 = 44 - VIEW_TOP, VX = 1.4, VY = -2.4, GR = .16, R = 5;
+      const land = (-VY + Math.sqrt(VY * VY + 2 * GR * (gy - R - y0))) / GR, ROLL = 40, BOOM = 26;
+      const apple = (x, y, ang, led) => {
+        g.save(); g.translate(x, y); g.rotate(ang);
+        g.fillStyle = '#1e4a10'; g.beginPath(); g.arc(0, 0, R + 1, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#4cb82a'; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#a8e86a'; g.fillRect(-3, -3, 2, 2); g.fillStyle = '#ffffff'; g.fillRect(-3, -3, 1, 1);
+        g.fillStyle = '#5a3412'; g.fillRect(-.5, -R - 3, 1.5, 3); g.fillStyle = '#2a7a14'; g.fillRect(1, -R - 3, 3, 2);
+        if (led) { g.fillStyle = '#ff2a1a'; g.fillRect(-1, 1, 2, 2); }
+        g.restore();
+      };
+      if (fr >= 0 && fr < land) {
+        const x = x0 + VX * fr, y = y0 + VY * fr + GR * fr * fr / 2;
+        for (let n = 1; n <= 3; n++) { g.save(); g.globalAlpha = .35 - n * .09; px(g, x - VX * n * 2.4 - 1, y - (VY + GR * fr) * n * 2.4 - 1, 3, 3, '#6ad040'); g.restore(); }
+        apple(x, y, fr * .3, false);
+      } else if (fr >= land && fr < land + ROLL) {   // rolls a bit, then sits like a mine with a blinking LED
+        const r = fr - land, d = VX * 18 * (1 - Math.pow(1 - Math.min(1, r / 26), 2)), x = Math.min(cv.width - 10, x0 + VX * land + d);
+        const per = Math.max(2, 10 - r * .22), led = Math.floor(r / per) % 2 === 0;
+        apple(x, gy - R, land * .3 + d / R, led);
+      } else if (fr >= land + ROLL && fr < land + ROLL + BOOM) {   // explosion
+        const pt = fr - land - ROLL, x = Math.min(cv.width - 10, x0 + VX * land + VX * 18), a = Math.max(0, 1 - pt / BOOM);
+        g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a;
+        const eg = g.createRadialGradient(x, gy - 6, 1, x, gy - 6, 10 + pt * 1.2); eg.addColorStop(0, 'rgba(255,240,180,.95)'); eg.addColorStop(.4, 'rgba(255,120,40,.7)'); eg.addColorStop(1, 'rgba(180,20,10,0)');
+        g.fillStyle = eg; g.beginPath(); g.arc(x, gy - 6, 10 + pt * 1.2, 0, Math.PI * 2); g.fill(); g.restore();
+        if (pt < 9) drawSpark(g, x, gy - 6, Math.floor(pt));
+        for (let n = 0; n < 6; n++) { const an = n / 6 * Math.PI * 2 - Math.PI / 2, rr = pt * 1.6; g.save(); g.globalAlpha = a; px(g, x + Math.cos(an) * rr - 1, gy - 6 + Math.sin(an) * rr * .7 - 1, 2, 2, n % 2 ? '#a8e86a' : '#3aa020'); g.restore(); }
+      }
     } else if (p.mode === 'special' && !reduce && data.special === 'flask') {
       // port of the game's flask (state 'flask'): thrown from the hand in an arc, spins, pink drops behind, then a pink fire puddle
       const launch = steps[0][1] + steps[1][1], fr = (tLoop - launch) / 16.67, gy = 76 - VIEW_TOP, tick = now / 16.67;
@@ -737,7 +771,7 @@
     document.querySelectorAll('.fighter-slide').forEach(slide => {
       const panel = slide.querySelector('.fighter-art-panel'), art = slide.querySelector('.fighter-art');
       if (!panel || !art) return;
-      const key = (art.getAttribute('src') || '').match(/sel_([a-z]+)\./)?.[1];
+      const key = (art.getAttribute('src') || '').match(/(?:sel|card)_([a-z]+)\./)?.[1];
       const pal = (MOVES[key] && MOVES[key].fb) || ['#ffffff', '#c6ff5c', '#78ef36', '#a817ef'];
       panel.style.setProperty('--fa-c0', pal[1]); panel.style.setProperty('--fa-c1', pal[2]); panel.style.setProperty('--fa-c2', pal[3]);
       const mk = cls => { const e = document.createElement('span'); e.className = cls; e.setAttribute('aria-hidden', 'true'); return e; };
@@ -1250,7 +1284,7 @@
     };
     const OPP_F = ['idle_0','idle_1','walk_0','walk_1','walk_2','walk_3','walk_4','walk_5','walk_6','walk_7','punch_0','punch_1','kick_0','kick_1','hit','fall','down','block'];
     ['axel','zephyr','vesper'].forEach(k => ROSTER[k].f = OPP_F);
-    Object.keys(ROSTER).forEach(k => { const im = new Image(); im.src = `fighter-moves/bta-${k}.png?v=2`; ROSTER[k].sheet = im; });
+    Object.keys(ROSTER).forEach(k => { const im = new Image(); im.src = `fighter-moves/bta-${k}.png?v=${({ zephyr: 4, vesper: 4 })[k] || 3}`; ROSTER[k].sheet = im; });
     const HIRO_FB = ['#ffffff', '#a8f4ff', '#2fb4ff', '#1458c4'];
     const ORDER = ['axel', 'zephyr', 'vesper'];
     const ROTATION = ['punch', 'kick', 'fpunch'];
