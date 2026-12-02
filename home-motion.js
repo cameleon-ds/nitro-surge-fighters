@@ -430,7 +430,7 @@
     const key = (slide.querySelector('.fighter-art')?.getAttribute('src') || '').match(/(?:sel|card)_([a-z]+)\./)?.[1];
     const data = MOVES[key]; const versions = slide.querySelector('.fighter-versions');
     if (!data || !versions) return;
-    const SHEET_V = { zephyr: 7, nyx: 7, vesper: 7, grog: 7, granyt: 1 };   // version par planche : l'augmenter quand fighter-moves/<clé>.png est refaite
+    const SHEET_V = { zephyr: 7, nyx: 7, vesper: 8, grog: 7, granyt: 1 };   // version par planche : l'augmenter quand fighter-moves/<clé>.png est refaite
     const sheet = new Image(); sheet.src = `fighter-moves/${key}.png?v=${SHEET_V[key] || 6}`;
     const pxCard = versions.querySelectorAll('.version-card')[1];
     const makeCard = (mode, label, card) => {
@@ -1284,7 +1284,7 @@
     };
     const OPP_F = ['idle_0','idle_1','walk_0','walk_1','walk_2','walk_3','walk_4','walk_5','walk_6','walk_7','punch_0','punch_1','kick_0','kick_1','hit','fall','down','block'];
     ['axel','zephyr','vesper'].forEach(k => ROSTER[k].f = OPP_F);
-    Object.keys(ROSTER).forEach(k => { const im = new Image(); im.src = `fighter-moves/bta-${k}.png?v=${({ zephyr: 4, vesper: 4 })[k] || 3}`; ROSTER[k].sheet = im; });
+    Object.keys(ROSTER).forEach(k => { const im = new Image(); im.src = `fighter-moves/bta-${k}.png?v=${({ zephyr: 4, vesper: 5 })[k] || 3}`; ROSTER[k].sheet = im; });
     const HIRO_FB = ['#ffffff', '#a8f4ff', '#2fb4ff', '#1458c4'];
     const ORDER = ['axel', 'zephyr', 'vesper'];
     const ROTATION = ['punch', 'kick', 'fpunch'];

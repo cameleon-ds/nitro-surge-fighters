@@ -7,7 +7,7 @@
     {name:'Zephyr', file:'zephyr', artV:4, pixel:'zephyr-pixel-form.png?v=2', tags:['Range','Wind projectiles'], bio:'A precise fighter who controls space with aerial movement and ranged attacks.'},
     {name:'Nyx', file:'nyx', pixel:'nyx-pixel-form.png?v=2', tags:['Mobility','Arcane fire'], bio:'A swift, elusive fighter whose movement and flame attacks keep opponents guessing.'},
     {name:'Kael', file:'kael', pixel:'kael-pixel-form.png', tags:['Power','Energy attacks'], bio:'A relentless bruiser built around heavy attacks and punishing energy strikes.'},
-    {name:'Vesper', file:'vesper', pixel:'vesper-pixel-form.png?v=2', tags:['Speed','Echo attacks'], bio:'A fast technical fighter who chains acrobatic kicks into electric blue echoes.'},
+    {name:'Vesper', file:'vesper', pixel:'vesper-pixel-form.png?v=3', tags:['Speed','Echo attacks'], bio:'A fast technical fighter who chains acrobatic kicks into electric blue echoes.'},
     {name:'Grog', file:'grog', pixel:'grog-pixel-form.png?v=2', tags:['Heavyweight','Ground fire'], bio:'A towering powerhouse who brings crushing blows and ground-level fire.'},
     {name:'Lord Vane', file:'vane', pixel:'vane-pixel-form.png', tags:['Control','Dark energy'], bio:'A composed combatant who mixes measured strikes with controlled energy attacks.'},
     {name:'GRANY-T', file:'granyt', art:'card_granyt.webp?v=1', pixel:'granyt-pixel-form.png?v=1', price:'5 000', tags:['Unlockable','Apple bombs'], bio:'A Terminator grandma with robot limbs, explosive apples, a laser cannon and a thunder rolling pin.'}
