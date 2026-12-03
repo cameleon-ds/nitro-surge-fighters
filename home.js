@@ -3,7 +3,7 @@
   const gameUrl = 'play-nsf.html';
   const fighters = [
     {name:'Hiro', file:'hiro', pixel:'hiro-pixel-from.png', tags:['Balanced','Fire technique'], bio:'A disciplined all-rounder with reliable strikes and powerful fire-based specials.'},
-    {name:'Axel', file:'axel', pixel:'axel-pixel-from.png', tags:['Pressure','Flame rush'], bio:'A hard-hitting brawler who turns close-range pressure into explosive momentum.'},
+    {name:'Axel', file:'axel', art:'card_axel.webp?v=1', pixel:'axel-pixel-form.png?v=1', tags:['Pressure','Flame guitar'], bio:'A hard-rock brawler who swings, throws and smashes his blazing electric guitar to turn close-range pressure into explosive momentum.'},
     {name:'Zephyr', file:'zephyr', artV:4, pixel:'zephyr-pixel-form.png?v=2', tags:['Range','Wind projectiles'], bio:'A precise fighter who controls space with aerial movement and ranged attacks.'},
     {name:'Nyx', file:'nyx', pixel:'nyx-pixel-form.png?v=2', tags:['Mobility','Arcane fire'], bio:'A swift, elusive fighter whose movement and flame attacks keep opponents guessing.'},
     {name:'Kael', file:'kael', pixel:'kael-pixel-form.png', tags:['Power','Energy attacks'], bio:'A relentless bruiser built around heavy attacks and punishing energy strikes.'},

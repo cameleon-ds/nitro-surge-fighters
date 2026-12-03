@@ -381,7 +381,8 @@
      The special projectile is a port of the game's drawFireball0 with each fighter's palette. */
   const MOVES = {
     hiro:   { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 59.5, fb: ['#ffffff','#a8f4ff','#2fb4ff','#1458c4'], tips: { punch_1:[83,48], kick_1:[87,50], fpunch_1:[84,46], special_1:[80,50] } },
-    axel:   { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1','crouch','fjump','walk_0','walk_1','walk_2','walk_3','walk_4','walk_5','walk_6','walk_7'], cx: 62.5, special: 'fireleap', fb: ['#ffffff','#fff2a0','#ff9c2c','#c64812'], tips: { punch_1:[83,48], kick_1:[88,49], fpunch_1:[84,46], special_1:[80,50], fjump:[84,46] } },
+    axel:   { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1','crouch','fjump','walk_0','walk_1','walk_2','walk_3','walk_4','walk_5','walk_6','walk_7','gtr_0','gtr_1','gtr_2'], cx: 62.5, special: 'guitarfire', fb: ['#ffffff','#fff2a0','#ff9c2c','#c64812'], tips: { punch_1:[83,48], kick_1:[88,49], fpunch_1:[84,46], special_1:[80,50], fjump:[84,46] },
+              gseg: { gtr_0: [[71.2,38.3],[96.7,18.9]], gtr_1: [[81.3,57.5],[106.8,38.1]], gtr_2: [[73.3,75.6],[105.3,77.2]] } },   // 2026-12-03 : nouvel Axel (rockeur) ; SPECIAL = A chargé : guitare qui prend feu puis abattue au sol, boule de feu qui rebondit
     zephyr: { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_1','upper_0','special_0','special_1','punch_0__gust','punch_1__gust'], cx: 67.5, special: 'galeblade', fb: ['#ffffff','#d8fbff','#7ae8f0','#2a9aaa'], tips: { punch_1:[101,44], kick_1:[88,50], fpunch_1:[84,46], special_1:[98,48] } },
     nyx:    { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 61.5, special: 'flask', fb: ['#ffffff','#ffb0e0','#c83aff','#6a0a8a'], tips: { punch_1:[83,48], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } },
     kael:   { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 62,   special: 'sonic', fb: ['#ffffff','#c8f8ff','#5af0ff','#1a78d0'], tips: { punch_1:[83,48], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } },
@@ -430,12 +431,14 @@
     const key = (slide.querySelector('.fighter-art')?.getAttribute('src') || '').match(/(?:sel|card)_([a-z]+)\./)?.[1];
     const data = MOVES[key]; const versions = slide.querySelector('.fighter-versions');
     if (!data || !versions) return;
-    const SHEET_V = { zephyr: 7, nyx: 7, vesper: 8, grog: 7, granyt: 1 };   // version par planche : l'augmenter quand fighter-moves/<clé>.png est refaite
+    const SHEET_V = { zephyr: 7, nyx: 7, vesper: 8, grog: 7, granyt: 1, axel: 7 };   // version par planche : l'augmenter quand fighter-moves/<clé>.png est refaite
     const sheet = new Image(); sheet.src = `fighter-moves/${key}.png?v=${SHEET_V[key] || 6}`;
     const pxCard = versions.querySelectorAll('.version-card')[1];
     const makeCard = (mode, label, card) => {
       // Axel's special is his FIRE LEAP (game state 'fjump'): a small hop on the spot, fist forward in flames
-      const seq = mode === 'special' && data.special === 'fireleap'
+      const seq = mode === 'special' && data.special === 'guitarfire'   // Axel's charged A: his guitar catches fire (held up), he slams it on the floor, a bouncing flame ball leaves its tip
+        ? { w: 124, off: .16, steps: [['idle_0', 560], ['gtr_0', 1500], ['gtr_1', 90], ['gtr_2', 1150], ['idle_0', 700]] }
+        : mode === 'special' && data.special === 'fireleap'
         // 4th value = horizontal offset (number) or [from, to] travel: he leaps forward in flames, then walks backwards to his spot
         ? { w: 124, off: .26, steps: [['idle_0', 520, 0, 0], ['crouch', 170, 0, 0], ['fjump', 640, 0, [0, 34]], ['crouch', 170, 0, 34], ['idle_0', 380, 0, 34],
                                       ['walkback', 820, 0, [34, 0]], ['idle_0', 420, 0, 0]] }
@@ -518,7 +521,42 @@
     // hit spark on impact frames
     if (impact && data.tips[frame] && !reduce) { const [x, y] = data.tips[frame]; drawSpark(g, ox + x + 3, y - VIEW_TOP, Math.floor((t - acc) / 16)); }
     // special: charge glow, then the projectile flies across the card
-    if (p.mode === 'special' && !reduce && data.special === 'galeblade') {
+    if (p.mode === 'special' && !reduce && data.special === 'guitarfire') {   // port of the game's pixel fire (gfire): particles rise and wobble, white → yellow → orange → red → embers
+      const C = ['#2a0a06','#5a1408','#8a1e0a','#c8301a','#e04a14','#ff6a1a','#ff8a2a','#ffa83a','#ffc84a','#ffe070','#fff0a0','#ffffff'];
+      const P = p.parts = p.parts || [], tick = Math.floor(now / 16.67), steps0 = (p.lastTick == null ? 1 : Math.min(4, tick - p.lastTick)); p.lastTick = tick;
+      const emit = (x, y, vx, vy, life, sz) => { if (P.length < 500) P.push({ x, y, vx, vy, t: 0, life: life | 0, s: sz }); };
+      const seg = data.gseg[frame];
+      for (let st = 0; st < steps0; st++) {
+        if (seg) {   // the whole guitar is on fire (stronger while the charge grows, full once on the floor)
+          const k = frame === 'gtr_0' ? .35 + .65 * Math.min(1, (t - acc) / steps[i][1]) : 1, [a0, a1] = seg;
+          for (let n = Math.round(3 + 9 * k); n > 0; n--) {
+            const u = .25 + Math.random() * .75, side = (Math.random() - .5) * (u > .6 ? 9 : 3);
+            const ax = a1[0] - a0[0], ay = a1[1] - a0[1], L = Math.hypot(ax, ay) || 1;
+            emit(ox + a0[0] + ax * u - ay / L * side, a0[1] + ay * u + ax / L * side - VIEW_TOP, (Math.random() - .5) * .6, -.5 - Math.random() * (.6 + 1.1 * k), 8 + Math.random() * (8 + 12 * k), Math.random() < .5 ? 2 : 1);
+          }
+        }
+        for (const q of P) { q.t++; q.vx += (Math.random() - .5) * .55; q.vx *= .9; q.vy -= .04 + Math.random() * .06; q.x += q.vx + Math.sin((q.t + q.x) * .4) * .35; q.y += q.vy; }
+        for (let n = P.length - 1; n >= 0; n--) if (P[n].t >= P[n].life) P.splice(n, 1);
+      }
+      const launch = steps[0][1] + steps[1][1] + steps[2][1], dt = tLoop - launch;
+      if (dt >= 0 && dt < steps[3][1] + steps[4][1]) {   // bouncing flame ball (same path as the game: rolls forward in bounces), oriented along its course
+        const sx = ox + data.gseg.gtr_2[1][0] - 4, vx = .075, x = sx + dt * vx, per = 520, ph = (dt % per) / per, h = 24, y = 76 - VIEW_TOP - 7 - Math.sin(Math.PI * ph) * h;
+        const vy = -Math.cos(Math.PI * ph) * h * Math.PI / per / vx, a = Math.atan2(vy, 1), ux = Math.cos(a), uy = Math.sin(a);
+        if (x < cv.width + 20) {
+          for (let st = 0; st < steps0; st++) for (let n = 0; n < 7; n++) { const r = Math.random() * 6, b = Math.random() * 6.28; emit(x + Math.cos(b) * r - ux * 3, y + Math.sin(b) * r * .8 - uy * 3, -ux * (1 + Math.random()) + (Math.random() - .5) * .8, -uy * .8 - .2 - Math.random() * .5, 5 + Math.random() * 9, Math.random() < .6 ? 2 : 1); }
+          g.save(); g.globalCompositeOperation = 'lighter'; const hg = g.createRadialGradient(x, y, 1, x, y, 16); hg.addColorStop(0, 'rgba(255,170,60,.6)'); hg.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = hg; g.beginPath(); g.arc(x, y, 16, 0, Math.PI * 2); g.fill(); g.restore();
+          const rr = 5.5, B = 14;
+          for (let py = -B; py <= B; py++) for (let qx = -B; qx <= B; qx++) {   // flame core: round head in front, wobbling tail behind
+            const lf = qx * ux + py * uy, ls = -qx * uy + py * ux, tail = lf < 0 ? 1.9 + .35 * Math.sin(tick * .8 + ls) : 1, wob = lf < 0 ? Math.sin(tick * .9 - lf * .9) * .9 * (-lf / rr) : 0;
+            const q = (lf / tail) ** 2 + (ls - wob) ** 2 * (lf < 0 ? 1 + (-lf / (rr * tail)) * 1.2 : 1), nz = Math.sin(tick * .9 + qx * 1.7 + py * 2.3) * 2.2 + Math.sin(tick * 1.7 - qx * 2.9) * 1.4;
+            if (q > rr * rr + nz) continue;
+            const c = 1 - Math.sqrt(q) / (rr + 1.5); px(g, Math.round(x + qx), Math.round(y + py), 1, 1, C[Math.max(3, Math.min(11, Math.round(5 + c * 7)))]);
+          }
+        }
+      }
+      if (seg) { const [a0, a1] = seg, gx = ox + (a0[0] + a1[0]) / 2, gy = (a0[1] + a1[1]) / 2 - VIEW_TOP; g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(gx, gy, 1, gx, gy, 22); gr.addColorStop(0, 'rgba(255,140,40,.45)'); gr.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = gr; g.fillRect(gx - 24, gy - 24, 48, 48); g.restore(); }
+      for (const q of P) { const k = q.t / q.life, sz = k > .7 ? 1 : k > .4 ? Math.min(2, q.s) : q.s; px(g, Math.round(q.x), Math.round(q.y) - sz, sz, sz, C[Math.max(1, Math.round(11 - k * 11))]); }
+    } else if (p.mode === 'special' && !reduce && data.special === 'galeblade') {
       const launch = steps[0][1] + steps[1][1] + 30, SPEED = .15;           // ≈ game speed (5.6 world px / frame)
       if (tLoop >= launch) {
         const k = .7, dir = 1;                                   // world → sprite scale
