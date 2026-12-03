@@ -169,5 +169,10 @@
   "face_granyt.jpg",
   "lose_granyt.jpg",
   "stage_granyt.jpg",
-  "music/grany-t-music.mp3"
+  "music/grany-t-music.mp3",
+  "sfx/vox-nitro.mp3",
+  "sfx/vox-surge.mp3",
+  "sfx/vox-rage.mp3",
+  "sfx/vox-activated.mp3",
+  "sfx/vox-combo.mp3"
 ]
