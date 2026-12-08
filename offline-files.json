@@ -179,5 +179,12 @@
   "sel_jack.webp",
   "lose_jack.jpg",
   "stage_jack.jpg",
-  "music/golden-bunker-music.mp3"
+  "music/golden-bunker-music.mp3",
+  "sfx/vox-extreme.mp3",
+  "sfx/vox-phantom.mp3",
+  "sfx/vox-reverse.mp3",
+  "sfx/vox-3.mp3",
+  "sfx/vox-2.mp3",
+  "sfx/vox-1.mp3",
+  "sfx/gold-hit-1.mp3"
 ]
