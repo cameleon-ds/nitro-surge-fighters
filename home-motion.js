@@ -389,6 +389,7 @@
     vesper: { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 60.5, special: 'holo', fb: ['#ffffff','#c8f8ff','#3af0ff','#c83aff'], tips: { punch_1:[83,48], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } },
     grog:   { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1','gq0','gq1'], cx: 62.5, special: 'quake', fb: ['#ffffff','#a8f4ff','#2fb4ff','#1458c4'], tips: { punch_1:[85,44], kick_1:[89,46], fpunch_1:[87,44], special_1:[82,48] } },
     granyt: { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 61.5, special: 'apple', fb: ['#ffffff','#ffb0a0','#ff3a2a','#8a0a10'], tips: { punch_1:[89,47], kick_1:[88,48], fpunch_1:[95,60], upper_0:[90,60], special_1:[83,46] } },
+    jack:   { f: ['idle_0','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 62.5, special: 'goldbar', bills: true, fb: ['#ffffff','#fff2a0','#f6d248','#c6842a'], tips: { punch_1:[83,47], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } },   // 2026-12-09 : GOLDEN JACK : A = lingot d'or lance en cloche ; coups normaux : billets qui s'envolent
     vane:   { f: ['idle_0','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 61,   special: 'void', fb: ['#ffffff','#e0b0ff','#8a2ad0','#2a0a4a'], tips: { punch_1:[83,48], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } }
   };
   const VIEW_TOP = 18, VIEW_H = 76 - VIEW_TOP + 5;            // feet are on row 75 of each frame           // sprite rows shown (head room → feet + floor)
@@ -431,7 +432,7 @@
     const key = (slide.querySelector('.fighter-art')?.getAttribute('src') || '').match(/(?:sel|card)_([a-z]+)\./)?.[1];
     const data = MOVES[key]; const versions = slide.querySelector('.fighter-versions');
     if (!data || !versions) return;
-    const SHEET_V = { zephyr: 7, nyx: 7, vesper: 8, grog: 7, granyt: 1, axel: 7 };   // version par planche : l'augmenter quand fighter-moves/<clé>.png est refaite
+    const SHEET_V = { zephyr: 7, nyx: 7, vesper: 8, grog: 7, granyt: 1, axel: 7, jack: 1 };   // version par planche : l'augmenter quand fighter-moves/<clé>.png est refaite
     const sheet = new Image(); sheet.src = `fighter-moves/${key}.png?v=${SHEET_V[key] || 6}`;
     const pxCard = versions.querySelectorAll('.version-card')[1];
     const makeCard = (mode, label, card) => {
@@ -450,6 +451,8 @@
         ? { w: 124, off: .2, steps: [['idle_0', 560], ['special_0', 120], ['special_1', 420], ['idle_0', 1500]] }
         : mode === 'special' && data.special === 'sonic'   // Kael's SONIC WAVE: a straight right that fires a long electric wave
         ? { w: 124, off: .2, steps: [['idle_0', 560], ['fpunch_0', 90], ['fpunch_1', 300], ['fpunch_0', 170], ['idle_0', 1300]] }
+        : mode === 'special' && data.special === 'goldbar'   // GOLDEN JACK's GOLD BAR: he throws a gold ingot in a low arc, it lands with a golden flash
+        ? { w: 124, off: .2, steps: [['idle_0', 560], ['special_0', 220], ['special_1', 380], ['idle_0', 2200]] }
         : mode === 'special' && data.special === 'apple'   // GRANY-T's APPLE MINE: she throws an apple in an arc, it rolls, blinks and blows up
         ? { w: 124, off: .2, steps: [['idle_0', 560], ['special_0', 220], ['special_1', 380], ['idle_0', 2000]] }
         : mode === 'special' && data.special === 'flask'   // Nyx's MAGMA FLASK: she throws her pink flask in an arc, it bursts into a fire puddle
@@ -473,6 +476,65 @@
     versions.append(makeCard('combo', 'HIT COMBO'), makeCard('special', 'SPECIAL'));
   });
 
+  /* GOLDEN JACK (2026-12-09) : lingot d'or (pixel art du jeu, 31 x 29) et billets qui s'envolent a chaque coup */
+  const JK_PAL = { k: '#000000', d: '#1e0c0c', b: '#603624', o: '#c6842a', y: '#f6d248', l: '#eafc7e', p: '#a87290', w: '#f0eaea' };
+  const JK_ROWS = [
+    "..................kk...........",
+    ".................kyykk.........",
+    "................kyooyykk.......",
+    "...............kybbbboylkk.....",
+    "..............dybbbbbboylwd....",
+    "............kooooooooooylbbbk..",
+    "...........kooooooooooolbddpk..",
+    "..........dyboooooooooydddddpd.",
+    ".........dlboooooooooyddbbddpk.",
+    "........dlllyoooooooldbbbbbddpb",
+    ".......klllyoooooooldbbbbbbbdpk",
+    "......bllyooooooooldbbbbbbbdpk.",
+    "......llyyyyyyyyyldbbbbbbbdlk..",
+    ".....kllllllyyyylbbbbbbbbdlk...",
+    "....klllllyyyyylbbbbbbbbdpk....",
+    "...kllyooooooylbbbbbbbbdpk.....",
+    "...koylyyyyyywbbbbbbbbdpk......",
+    "..kodbywwyywwbbbbbbbbdpk.......",
+    "..koddboylwwbdbbbbbbdpk........",
+    ".kodddddbbowbddbbbbbpk.........",
+    ".kodddbbbbolbdddddbpk..........",
+    "koddbbbbooolbddddbpk...........",
+    "kkoobbbooooybdddbpk............",
+    "..kkyyoooooybddbpk.............",
+    "....kkyoooolbdbpk..............",
+    "......kyyoolbbpk...............",
+    ".......dkyllbpk................",
+    ".........kklpk.................",
+    "...........kk.................."
+  ];
+  let JK_IMG = null;
+  function jackBar(g, x, y, ang) {
+    if (!JK_IMG) { const c = document.createElement('canvas'); c.width = 31; c.height = 29; const x2 = c.getContext('2d'); JK_ROWS.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') { x2.fillStyle = JK_PAL[r[i]]; x2.fillRect(i, j, 1, 1); } }); JK_IMG = c; }
+    const S = .36; g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(ang); g.imageSmoothingEnabled = false; g.drawImage(JK_IMG, -15.5 * S, -14.5 * S, 31 * S, 29 * S); g.restore();
+  }
+  function drawJackBills(g, p, ox, tLoop) {   // same look as the game's bills (jackBills), at sprite scale
+    const gy = 76 - VIEW_TOP - 1, GRV = .018; let acc = 0;
+    p.steps.forEach((st, si) => {
+      const t0 = acc; acc += st[1]; if (!st[2]) return;
+      let e = tLoop - t0; if (e < 0) e += p.total; const fr = e / 16.67; if (fr > 170) return;
+      for (let n = 0; n < 4; n++) {
+        const rr = Math.abs(Math.sin(si * 12.9898 + n * 78.233) * 43758.5453 % 1), rq = Math.abs(Math.sin(si * 3.7 + n * 9.1) * 1937.5 % 1);
+        const bx = ox + p.data.cx + (rr - .5) * 12, by = 40 - VIEW_TOP + rq * 14, vx = (rq - .5) * 1.3, vy = -.7 - rr * .7, ph = rr * 6.28, sp = .1 + rq * .09;
+        const tland = (-vy + Math.sqrt(vy * vy + 4 * GRV * (gy - by))) / (2 * GRV);
+        if (fr >= tland) {   // flat on the floor, then fades
+          const fl = fr - tland; if (fl > 40) continue;
+          g.save(); g.globalAlpha = Math.min(1, (40 - fl) / 12); const xx = Math.round(bx + vx * tland + Math.sin(tland * .07 + ph) * 3 - 3); px(g, xx, gy - 1, 6, 1, '#2e5e26'); px(g, xx + 1, gy - 1, 4, 1, '#7cc25c'); g.restore(); continue;
+        }
+        const x = bx + vx * fr + Math.sin(fr * .07 + ph) * 3, y = by + vy * fr + GRV * fr * fr;
+        const sw = Math.sin(fr * .07 + ph), fl = Math.cos(fr * sp + ph), w = Math.max(1, 5.5 * Math.abs(fl));
+        g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(sw * .75);
+        g.fillStyle = '#2e5e26'; g.fillRect(-w / 2, -1.5, w, 3); if (w > 2) { g.fillStyle = fl > 0 ? '#7cc25c' : '#5e9e46'; g.fillRect(-w / 2 + .5, -1, w - 1, 2); } if (w > 3.5) { g.fillStyle = '#e4f4c8'; g.fillRect(-.5, -.5, 1, 1); }
+        g.restore();
+      }
+    });
+  }
   function renderMove(p, now) {
     const { g, cv, seq, steps, total, data, sheet } = p;
     if (!sheet.complete || !sheet.naturalWidth) return;
@@ -520,6 +582,7 @@
     if (fi >= 0) g.drawImage(sheet, fi * 120, VIEW_TOP - bob, 120, VIEW_H, ox + jx, -jy, 120, VIEW_H);
     // hit spark on impact frames
     if (impact && data.tips[frame] && !reduce) { const [x, y] = data.tips[frame]; drawSpark(g, ox + x + 3, y - VIEW_TOP, Math.floor((t - acc) / 16)); }
+    if (data.bills && p.mode === 'combo' && !reduce) drawJackBills(g, p, ox, tLoop);   // GOLDEN JACK : quelques billets s'envolent de son costume a chaque coup qui touche
     // special: charge glow, then the projectile flies across the card
     if (p.mode === 'special' && !reduce && data.special === 'guitarfire') {   // port of the game's pixel fire (gfire): particles rise and wobble, white → yellow → orange → red → embers
       const C = ['#2a0a06','#5a1408','#8a1e0a','#c8301a','#e04a14','#ff6a1a','#ff8a2a','#ffa83a','#ffc84a','#ffe070','#fff0a0','#ffffff'];
@@ -776,6 +839,26 @@
           }
           g.restore();
         }
+      }
+    } else if (p.mode === 'special' && !reduce && data.special === 'goldbar') {
+      // port of GOLDEN JACK's lob ingot (jackIngot 'lob'): thrown from the hand in a low spinning arc, golden sparkles behind, golden flash on the floor
+      const launch = steps[0][1] + steps[1][1], fr = (tLoop - launch) / 16.67, gy = 76 - VIEW_TOP;
+      const x0 = ox + 80, y0 = 46 - VIEW_TOP, VX = 1.3, VY = -1.9, GR = .1;
+      const land = (-VY + Math.sqrt(VY * VY + 2 * GR * (gy - 4 - y0))) / GR;
+      if (fr >= 0 && fr < land) {
+        const x = x0 + VX * fr, y = y0 + VY * fr + GR * fr * fr / 2, vy = VY + GR * fr;
+        g.save(); g.globalCompositeOperation = 'lighter';
+        const hg = g.createRadialGradient(x, y, 1, x, y, 13); hg.addColorStop(0, 'rgba(255,220,90,.5)'); hg.addColorStop(1, 'rgba(200,120,20,0)'); g.fillStyle = hg; g.fillRect(x - 13, y - 13, 26, 26);
+        g.restore();
+        for (let n = 1; n <= 4; n++) { g.save(); g.globalAlpha = .6 - n * .13; px(g, x - VX * n * 2.6 - 1, y - vy * n * 2.6 - 1 + (n % 2 ? 1 : -1), 2, 2, n % 2 ? '#fff2a0' : '#f6d248'); g.restore(); }
+        jackBar(g, x, y, fr * .2);
+      } else if (fr >= land && fr < land + 46) {   // lands: golden flash + sparkles, the bar lies on the floor and fades out
+        const pt = fr - land, x = x0 + VX * land, a = Math.max(0, 1 - pt / 46);
+        if (pt < 9) drawSpark(g, x, gy - 3, Math.floor(pt));
+        g.save(); g.globalAlpha = a; jackBar(g, x + Math.min(6, pt * .5), gy - 4, Math.PI * .25); g.restore();
+        g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a;
+        for (let n = 0; n < 8; n++) { const an = -Math.PI * (n + .5) / 8, rr = 2 + pt * 1.1; px(g, Math.round(x + Math.cos(an) * rr) - 1, Math.round(gy - 3 + Math.sin(an) * rr * .8) - 1, 2, 2, n % 2 ? '#fff2a0' : '#f6d248'); }
+        g.restore();
       }
     } else if (p.mode === 'special' && !reduce) {
       const launch = steps[0][1] + steps[1][1];
