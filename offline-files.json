@@ -194,5 +194,8 @@
   "sfx/helicopter.mp3",
   "sfx/saber-start.mp3",
   "sfx/saber-move.mp3",
-  "sfx/saber-end.mp3"
+  "sfx/saber-end.mp3",
+  "sfx/saber-clash-1.mp3",
+  "sfx/saber-clash-2.mp3",
+  "sfx/saber-clash-3.mp3"
 ]
