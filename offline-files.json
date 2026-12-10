@@ -188,5 +188,11 @@
   "sfx/vox-1.mp3",
   "sfx/vox-ultra.mp3",
   "sfx/glass-break.mp3",
-  "sfx/gold-hit-1.mp3"
+  "sfx/gold-hit-1.mp3",
+  "sfx/banana-swip.mp3",
+  "sfx/incoming.mp3",
+  "sfx/helicopter.mp3",
+  "sfx/saber-start.mp3",
+  "sfx/saber-move.mp3",
+  "sfx/saber-end.mp3"
 ]
