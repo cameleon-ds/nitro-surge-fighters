@@ -35,17 +35,21 @@ self.addEventListener('message', e => {
     try { list = await (await fetch('offline-files.json', { cache: 'no-store' })).json(); } catch (err) { port && port.postMessage({ type: 'offline', error: true }); return; }
     list = list.concat(d.extra || []);
     const total = list.length + 1; let done = 0, fail = 0;
-    const send = () => port && port.postMessage({ type: 'offline', done, total });
+    const send = current => port && port.postMessage({ type: 'offline', done, total, current: current || '' });
     for (const u of list) {
-      try { const res = await fetch(u, { cache: 'no-store' }); if (res.ok) await c.put(u, res); else fail++; } catch (err) { fail++; }
-      done++; send();
+      const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 45000);
+      try { const res = await fetch(u, { cache: 'no-store', signal: ac.signal }); if (res.ok) await c.put(u, res); else fail++; } catch (err) { fail++; }
+      finally { clearTimeout(timer); }
+      done++; send(u);
     }
     try {   // police pixel (Google Fonts) : la feuille de style puis les fichiers de police
-      const css = await (await fetch(FONT_CSS)).text(); await c.put(FONT_CSS, new Response(css, { headers: { 'Content-Type': 'text/css' } }));
-      for (const m of css.matchAll(/url\((https:[^)]+)\)/g)) { try { const r = await fetch(m[1]); await c.put(m[1], r); } catch (err) {} }
+      const ctrl = new AbortController(), timeout = setTimeout(() => ctrl.abort(), 15000);
+      let css; try { css = await (await fetch(FONT_CSS, { signal: ctrl.signal })).text(); } finally { clearTimeout(timeout); }
+      await c.put(FONT_CSS, new Response(css, { headers: { 'Content-Type': 'text/css' } }));
+      for (const m of css.matchAll(/url\((https:[^)]+)\)/g)) { const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 15000); try { const r = await fetch(m[1], { signal: ac.signal }); await c.put(m[1], r); } catch (err) {} finally { clearTimeout(timer); } }
     } catch (err) {}
     done++;
     if (fail < 3) await c.put('__offline_ready__', new Response('1'));
-    port && port.postMessage({ type: 'offline', done, total, ready: fail < 3, fail });
+    port && port.postMessage({ type: 'offline', done, total, ready: fail < 3, fail, current: '' });
   })();
 });
