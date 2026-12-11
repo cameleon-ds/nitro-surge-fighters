@@ -128,14 +128,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none
   // Personnage choisi au milieu de la manette ; YOU WIN! / YOU LOSE... à la fin du combat
   const FACE_KEYS = ['hiro', 'axel', 'vesper', 'grog', 'zephyr', 'nyx', 'kael', 'vane', 'granyt', 'jack'];
   const FACE_V = { axel: 11, zephyr: 10 };   // mêmes versions de cache que les visages des cases de sélection du jeu
-  const OLD_PICS = ['p_kaito', 'p_john', 'p_vesper', 'p_grog', 'p_zephyr', 'p_nyx', 'p_kael', 'p_vane'];
   const fig = document.getElementById('fig'), figImg = fig.querySelector('img'), figNm = fig.querySelector('.nm'), figHp = fig.querySelector('.hp i'), figRes = fig.querySelector('.res');
   let lastRes = null;
   function showState(m) {
-    if (m.ch == null || (m.sel ? !FACE_KEYS[m.ch] : !OLD_PICS[m.ch])) { fig.style.display = 'none'; lastRes = null; return; }
+    if (m.ch == null || !FACE_KEYS[m.ch]) { fig.style.display = 'none'; lastRes = null; return; }
     fig.style.display = 'flex'; fig.classList.toggle('p2', P === 2);
-    const hurt = m.res === 'lose' || (m.res == null && m.hp != null && m.hp <= 25);   // visage blessé : défaite, ou énergie presque vide
-    const src = m.sel ? 'face_' + FACE_KEYS[m.ch] + '.jpg?v=' + (FACE_V[FACE_KEYS[m.ch]] || 9) : OLD_PICS[m.ch] + (hurt ? '_hurt' : '') + '.jpg?v=104';
+    const src = 'face_' + FACE_KEYS[m.ch] + '.jpg?v=' + (FACE_V[FACE_KEYS[m.ch]] || 9);
     if (figImg.getAttribute('src') !== src) figImg.setAttribute('src', src);
     figNm.textContent = m.name || '';
     figHp.style.width = Math.max(0, Math.min(100, m.hp == null ? 100 : m.hp)) + '%';
