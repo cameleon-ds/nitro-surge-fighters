@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('message', e => {
   const d = e.data || {}, port = e.source;
   if (d.type !== 'download') return;
-  (async () => {
+  const task = (async () => {
     const c = await caches.open(CACHE);
     let list = [];
     try { list = await (await fetch('offline-files.json', { cache: 'no-store' })).json(); } catch (err) { port && port.postMessage({ type: 'offline', error: true }); return; }
@@ -59,4 +59,5 @@ self.addEventListener('message', e => {
     if (fail < 3) await c.put('__offline_ready__', new Response('1'));
     port && port.postMessage({ type: 'offline', done, total, ready: fail < 3, fail, current: '', failed: failed.slice(-3) });
   })();
+  e.waitUntil(task);   // garde le Service Worker vivant pendant le téléchargement complet sur Android
 });
