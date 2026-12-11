@@ -34,12 +34,19 @@ self.addEventListener('message', e => {
     let list = [];
     try { list = await (await fetch('offline-files.json', { cache: 'no-store' })).json(); } catch (err) { port && port.postMessage({ type: 'offline', error: true }); return; }
     list = list.concat(d.extra || []);
-    const total = list.length + 1; let done = 0, fail = 0;
-    const send = current => port && port.postMessage({ type: 'offline', done, total, current: current || '' });
+    const total = list.length + 1; let done = 0, fail = 0; const failed = [];
+    const send = current => port && port.postMessage({ type: 'offline', done, total, current: current || '', failed: failed.slice(-3) });
     for (const u of list) {
-      const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 45000);
-      try { const res = await fetch(u, { cache: 'no-store', signal: ac.signal }); if (res.ok) await c.put(u, res); else fail++; } catch (err) { fail++; }
-      finally { clearTimeout(timer); }
+      let saved = false;
+      for (let attempt = 0; attempt < 2 && !saved; attempt++) {
+        const ac = new AbortController(); let timer;
+        try {
+          const work = (async () => { const res = await fetch(u, { cache: 'no-store', signal: ac.signal }); if (!res.ok) throw new Error('HTTP ' + res.status); await c.put(u, res); })();
+          await Promise.race([work, new Promise((_, reject) => { timer = setTimeout(() => { ac.abort(); reject(new Error('timeout')); }, 45000); })]);
+          saved = true;
+        } catch (err) { if (attempt === 1) { fail++; failed.push(u); } }
+        finally { clearTimeout(timer); }
+      }
       done++; send(u);
     }
     try {   // police pixel (Google Fonts) : la feuille de style puis les fichiers de police
@@ -50,6 +57,6 @@ self.addEventListener('message', e => {
     } catch (err) {}
     done++;
     if (fail < 3) await c.put('__offline_ready__', new Response('1'));
-    port && port.postMessage({ type: 'offline', done, total, ready: fail < 3, fail, current: '' });
+    port && port.postMessage({ type: 'offline', done, total, ready: fail < 3, fail, current: '', failed: failed.slice(-3) });
   })();
 });
