@@ -9,8 +9,8 @@
     {name:'Kael', file:'kael', pixel:'kael-pixel-form.png', tags:['Power','Energy attacks'], bio:'A relentless bruiser built around heavy attacks and punishing energy strikes.'},
     {name:'Vesper', file:'vesper', pixel:'vesper-pixel-form.png?v=3', tags:['Speed','Echo attacks'], bio:'A fast technical fighter who chains acrobatic kicks into electric blue echoes.'},
     {name:'Grog', file:'grog', pixel:'grog-pixel-form.png?v=2', tags:['Heavyweight','Ground fire'], bio:'A towering powerhouse who brings crushing blows and ground-level fire.'},
-    {name:'GRANY-T', file:'granyt', art:'card_granyt.webp?v=1', pixel:'granyt-pixel-form.png?v=1', price:'5 000', tags:['Unlockable','Apple bombs'], bio:'A Terminator grandma with robot limbs, explosive apples, a laser cannon and a thunder rolling pin.'},
-    {name:'GOLDEN JACK', file:'jack', pixel:'jack-pixel-form.png?v=1', price:'5 000', tags:['Unlockable','Gold bars'], bio:'A flashy millionaire brawler: every punch sends his cash flying, his gold bars hit like trucks and his eyes fire a golden laser.'},
+    {name:'GRANY-T', file:'granyt', art:'card_granyt.webp?v=1', pixel:'granyt-pixel-form.png?v=1', price:'1 200', tags:['Unlockable','Apple bombs'], bio:'A Terminator grandma with robot limbs, explosive apples, a laser cannon and a thunder rolling pin.'},
+    {name:'GOLDEN JACK', file:'jack', pixel:'jack-pixel-form.png?v=1', price:'1 200', tags:['Unlockable','Gold bars'], bio:'A flashy millionaire brawler: every punch sends his cash flying, his gold bars hit like trucks and his eyes fire a golden laser.'},
     {name:'Lord Vane', file:'vane', pixel:'vane-pixel-form.png', tags:['Control','Dark energy'], bio:'A composed combatant who mixes measured strikes with controlled energy attacks.'},
   ];
   const track = document.getElementById('fighter-track');
