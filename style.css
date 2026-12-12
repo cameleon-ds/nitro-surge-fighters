@@ -12,7 +12,7 @@ body.rot #app{transform-origin:0 0;transform:rotate(90deg)}
 }
 
 /* ---------- Contrôles tactiles ---------- */
-#touch{position:absolute;inset:0;display:none;pointer-events:none;z-index:10000}   /* toujours devant les fenêtres (v627) */
+#touch{position:absolute;inset:0;display:none;pointer-events:none;z-index:10060!important}   /* XYBA et joystick toujours visibles et accessibles au-dessus des fenêtres HTML, y compris YOU EARNED (v1081) */
 body.popup #stickZone,body.popup #btnZone{pointer-events:none}   /* fenêtre ouverte : on peut toucher la fenêtre autour du joystick et des boutons */
 body.popup #stick,body.popup #btns .b,body.popup #startBtn{pointer-events:auto}
 body.touch #touch{display:block}
