@@ -23,6 +23,7 @@
     if (typeof window.orientation === 'number') return Math.abs(window.orientation) === 90;
     return matchMedia('(orientation: landscape)').matches || window.innerWidth > window.innerHeight;
   };
+  const androidChrome = /Android/i.test(navigator.userAgent) && /Chrome\/\d/i.test(navigator.userAgent);
   // v631 : bug d'iOS (WebKit 301994) — appli installée lancée en paysage : iOS garde en haut la place de la barre d'état du mode
   // portrait (~59 px) et pousse le jeu vers le bas (bande noire). Impossible à corriger depuis la page ; tourner le téléphone
   // en portrait puis en paysage la fait disparaître. On le détecte et on le demande avant CONTINUE (bouton rendu après 8 s quoi qu'il arrive).
@@ -57,14 +58,14 @@
     if (again) { button.hidden = true; hint.innerHTML = 'ALLOW SCREEN ROTATION<br>Turn your phone sideways'; return; }   // jeu déjà lancé : jamais de CONTINUE
     button.hidden = !ready();
     button.textContent = 'CONTINUE';
-    hint.innerHTML = !isLandscape() ? 'ALLOW SCREEN ROTATION<br>Turn your phone sideways'
+    hint.innerHTML = !isLandscape() ? (androidChrome ? 'TAP TO ROTATE TO LANDSCAPE<br>Chrome will switch the screen' : 'ALLOW SCREEN ROTATION<br>Turn your phone sideways')
       : okCount >= 2 && topGap() && gapWait() ? 'ALMOST READY<br>Turn your phone to portrait,<br>then back to landscape'
       : !ready() ? 'ALLOW SCREEN ROTATION<br>Preparing landscape screen'
       : 'ALLOW SCREEN ROTATION<br>Tap CONTINUE to play';
   }
   function resumeGame() {   // v638 : jeu déjà lancé, remis en paysage : on reprend tout seul, sans animation ni CONTINUE
     phase = PHASE.PLAYING; clearInterval(pollT);
-    body.classList.remove('orientation-gated', 'gate-again'); body.classList.add('rotok');
+    body.classList.remove('orientation-gated', 'gate-again', 'needrot'); body.classList.add('rotok');
     [0, 60, 300, 800, 1600].forEach(ms => setTimeout(() => window.dispatchEvent(new Event('resize')), ms));
   }
   function poll() {
@@ -92,9 +93,7 @@
     okCount = 0; render();   // l'écran bouge encore : on reconfirme
   }
 
-  // v632 : au lancement, écran d'accueil OBLIGATOIREMENT en portrait : l'icône du jeu au milieu. Si le téléphone est tenu en paysage,
-  // cet écran est affiché de côté (comme une appli bloquée en portrait) : le joueur tourne son téléphone en portrait, puis vient
-  // l'animation ALLOW SCREEN ROTATION. Partir du portrait évite aussi la bande noire d'iOS (appli installée lancée en paysage).
+  // v632 : iOS garde le lancement portrait puis rotation pour éviter la bande noire ; Android Chrome peut démarrer directement en paysage.
   const angle = () => {
     if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
     if (typeof window.orientation === 'number') return (window.orientation + 360) % 360;
@@ -114,7 +113,7 @@
   splash.style.cssText = 'position:fixed;left:50%;top:50%;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s';
   body.appendChild(splash);
   const sTxt = splash.querySelector('p');
-  let portraitCount = 0, splashOn = true;
+  let portraitCount = 0, landscapeCount = 0, splashOn = true;
   function layoutSplash() {   // toujours dessiné « en portrait » par rapport au téléphone
     const a = angle(), land = isLandscape();
     const w = land ? Math.max(innerWidth, innerHeight) : Math.min(innerWidth, innerHeight), h = land ? Math.min(innerWidth, innerHeight) : Math.max(innerWidth, innerHeight);
@@ -125,6 +124,9 @@
   function splashTick() {
     if (!splashOn) return;
     layoutSplash();
+    if (androidChrome && isLandscape()) {
+      if (++landscapeCount >= 2) { splashOn = false; splash.style.opacity = '0'; setTimeout(() => splash.remove(), 250); resumeGame(); return; }
+    } else landscapeCount = 0;
     portraitCount = isLandscape() ? 0 : portraitCount + 1;
     if (portraitCount >= 8) {   // v634 : icône affichée ~2 s en portrait (2× plus longtemps), puis ALLOW SCREEN ROTATION
       splashOn = false; splash.style.opacity = '0';
@@ -152,6 +154,33 @@
     e.preventDefault(); button.click();
   };
   ['pointerup', 'touchend'].forEach(t => document.addEventListener(t, tapAnywhere, { capture: true, passive: false }));
+  // Chrome en onglet exige une action utilisateur avant de demander le plein écran et le verrouillage de l'orientation.
+  let lockPending = false;
+  const requestChromeLandscape = () => {
+    if (!androidChrome || phase !== PHASE.GATE || isLandscape() || lockPending) return;
+    lockPending = true;
+    const hadFullscreen = !!document.fullscreenElement;
+    let enter;
+    try { enter = hadFullscreen ? Promise.resolve() : document.documentElement.requestFullscreen(); }
+    catch (e) { enter = Promise.reject(e); }
+    Promise.resolve(enter).then(() => {
+      if (!screen.orientation || typeof screen.orientation.lock !== 'function') throw new Error('orientation lock unavailable');
+      return screen.orientation.lock('landscape');
+    }).then(() => {
+      let checks = 0, attempts = 0;
+      const confirm = () => {
+        if (phase !== PHASE.GATE) return;
+        if (isLandscape()) checks++; else checks = 0;
+        if (checks >= 2) { splashOn = false; splash.remove(); resumeGame(); return; }
+        if (++attempts < 14) setTimeout(confirm, 250); else lockPending = false;
+      };
+      setTimeout(confirm, 150);
+    }).catch(() => {
+      lockPending = false;
+      if (!hadFullscreen && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    });
+  };
+  window.addEventListener('pointerdown', requestChromeLandscape, { capture: true, passive: true });
   // v636 : tant que CONTINUE n'est pas prêt (icône au lancement, animation de rotation), l'écran ne réagit à rien :
   // aucun appui ni touche n'arrive au jeu (pas de son de démarrage, pas de démarrage).
   const swallow = e => {
