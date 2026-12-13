@@ -337,7 +337,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none
     document.querySelectorAll('.b').forEach(b => b.classList.remove('on'));
     owners.forEach(el => { if (el) { now[el.dataset.b] = true; el.classList.add('on'); } });
     let changed = false;
-    for (const k in now) { if (now[k] && !btn[k] && navigator.vibrate) navigator.vibrate(12); if (now[k] !== btn[k]) changed = true; btn[k] = now[k]; }
+    for (const k in now) { if (now[k] && !btn[k] && navigator.vibrate) navigator.vibrate(18); if (now[k] !== btn[k]) changed = true; btn[k] = now[k]; }
     if (changed) change();
   };
   bz.addEventListener('pointerdown', e => { bz.setPointerCapture(e.pointerId); owners.set(e.pointerId, pick(e)); refresh(); e.preventDefault(); });
