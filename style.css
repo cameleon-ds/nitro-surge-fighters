@@ -16,6 +16,7 @@ body.rot #app{transform-origin:0 0;transform:rotate(90deg)}
 body.popup #stickZone,body.popup #btnZone{pointer-events:none}   /* fenêtre ouverte : on peut toucher la fenêtre autour du joystick et des boutons */
 body.popup #stick,body.popup #btns .b,body.popup #startBtn{pointer-events:auto}
 body.touch #touch{display:block}
+body.infight #touch{opacity:var(--tbo,1)}   /* v1.0.1129 : BUTTONS OPACITY (100 / 60 / 30 %) pendant les combats */
 #stickZone{position:absolute;left:0;top:18%;bottom:0;width:45%;pointer-events:auto}
 #btnZone{position:absolute;right:0;top:18%;bottom:0;width:45%;pointer-events:auto}
 
@@ -49,8 +50,8 @@ body.touch #touch{display:block}
 .b small{font-size:calc(var(--b) * .1);margin-top:5px;opacity:.75;letter-spacing:-.5px}
 .b.on{transform:scale(.92);background:rgba(255,255,255,.3)}
 .bx{left:calc(var(--b) * .95);top:0;border-color:rgba(70,150,255,.6)}
-.by{left:0;top:calc(var(--b) * .95);border-color:rgba(255,214,60,.6)}
-.ba{left:calc(var(--b) * 1.9);top:calc(var(--b) * .95);border-color:rgba(90,220,110,.6)}
+.by{left:0;top:calc(var(--b) * .95);border-color:rgba(90,220,110,.6)}   /* v1.0.1129 : Y vert */
+.ba{left:calc(var(--b) * 1.9);top:calc(var(--b) * .95);border-color:rgba(180,80,255,.7)}   /* v1.0.1129 : A mauve */
 .bb{left:calc(var(--b) * .95);top:calc(var(--b) * 1.9);border-color:rgba(255,80,80,.6)}
 
 /* ---------- Mode portrait ---------- */
