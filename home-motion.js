@@ -390,6 +390,7 @@
     grog:   { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1','gq0','gq1'], cx: 62.5, special: 'quake', fb: ['#ffffff','#a8f4ff','#2fb4ff','#1458c4'], tips: { punch_1:[85,44], kick_1:[89,46], fpunch_1:[87,44], special_1:[82,48] } },
     granyt: { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 61.5, special: 'apple', fb: ['#ffffff','#ffb0a0','#ff3a2a','#8a0a10'], tips: { punch_1:[89,47], kick_1:[88,48], fpunch_1:[95,60], upper_0:[90,60], special_1:[83,46] } },
     jack:   { f: ['idle_0','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 62.5, special: 'goldbar', bills: true, fb: ['#ffffff','#fff2a0','#f6d248','#c6842a'], tips: { punch_1:[83,47], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } },   // 2026-12-09 : GOLDEN JACK : A = lingot d'or lance en cloche ; coups normaux : billets qui s'envolent
+    raven:  { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 59.5, special: 'glitch', fb: ['#ffffff','#9af8ff','#c050ff','#5a1e9a'], tips: { punch_1:[88,47], kick_1:[90,50], fpunch_1:[88,46], special_1:[84,50] } },   // 2026-12-16 : GLITCH RAVEN ; SPECIAL = désintégration en pixels (haut → bas), puis réapparition (bas → haut)
     vane:   { f: ['idle_0','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 61,   special: 'void', fb: ['#ffffff','#e0b0ff','#8a2ad0','#2a0a4a'], tips: { punch_1:[83,48], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } }
   };
   const VIEW_TOP = 18, VIEW_H = 76 - VIEW_TOP + 5;            // feet are on row 75 of each frame           // sprite rows shown (head room → feet + floor)
@@ -432,12 +433,14 @@
     const key = (slide.querySelector('.fighter-art')?.getAttribute('src') || '').match(/(?:sel|card)_([a-z]+)\./)?.[1];
     const data = MOVES[key]; const versions = slide.querySelector('.fighter-versions');
     if (!data || !versions) return;
-    const SHEET_V = { zephyr: 7, nyx: 7, vesper: 8, grog: 7, granyt: 1, axel: 7, jack: 1 };   // version par planche : l'augmenter quand fighter-moves/<clé>.png est refaite
+    const SHEET_V = { zephyr: 7, nyx: 7, vesper: 8, grog: 7, granyt: 1, axel: 7, jack: 1, raven: 1 };   // version par planche : l'augmenter quand fighter-moves/<clé>.png est refaite
     const sheet = new Image(); sheet.src = `fighter-moves/${key}.png?v=${SHEET_V[key] || 6}`;
     const pxCard = versions.querySelectorAll('.version-card')[1];
     const makeCard = (mode, label, card) => {
       // Axel's special is his FIRE LEAP (game state 'fjump'): a small hop on the spot, fist forward in flames
-      const seq = mode === 'special' && data.special === 'guitarfire'   // Axel's charged A: his guitar catches fire (held up), he slams it on the floor, a bouncing flame ball leaves its tip
+      const seq = mode === 'special' && data.special === 'glitch'   // GLITCH RAVEN : il se désintègre en pixels de haut en bas, disparaît, puis réapparaît de bas en haut
+        ? { w: 124, off: .38, steps: [['idle_0', 700], ['gout', 650], ['ghide', 380], ['gin', 650], ['idle_0', 1300]] }
+        : mode === 'special' && data.special === 'guitarfire'   // Axel's charged A: his guitar catches fire (held up), he slams it on the floor, a bouncing flame ball leaves its tip
         ? { w: 124, off: .16, steps: [['idle_0', 560], ['gtr_0', 1500], ['gtr_1', 90], ['gtr_2', 1150], ['idle_0', 700]] }
         : mode === 'special' && data.special === 'fireleap'
         // 4th value = horizontal offset (number) or [from, to] travel: he leaps forward in flames, then walks backwards to his spot
@@ -466,7 +469,7 @@
       const cv = document.createElement('canvas'); cv.className = 'move-canvas'; cv.width = seq.w; cv.height = VIEW_H;
       cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${key} ${label.toLowerCase()} pixel animation`);
       card.append(lab, cv);
-      const steps = seq.steps.map(s => [...s]).filter(s => s[0] === 'walkback' || data.f.includes(s[0]) || (s[0] === 'idle_1' && (s[0] = 'idle_0')));
+      const steps = seq.steps.map(s => [...s]).filter(s => s[0] === 'walkback' || ['gout', 'ghide', 'gin'].includes(s[0]) || data.f.includes(s[0]) || (s[0] === 'idle_1' && (s[0] = 'idle_0')));
       const total = steps.reduce((a, s) => a + s[1], 0);
       const player = { mode, cv, g: cv.getContext('2d'), seq, steps, total, data, sheet, visible: false, start: performance.now() + Math.random() * 300, trail: [] };
       player.g.imageSmoothingEnabled = false;
@@ -543,6 +546,7 @@
     while (i < steps.length - 1 && t >= acc + steps[i][1]) { acc += steps[i][1]; i++; }
     let [frame, , impact] = steps[i];
     if (frame === 'walkback') frame = `walk_${7 - Math.floor((t - acc) / 95) % 8}`;   // walk cycle played backwards
+    let gk = null; if (frame === 'gout' || frame === 'gin' || frame === 'ghide') { const k = Math.min(1, (t - acc) / steps[i][1]); gk = frame === 'gout' ? k : frame === 'gin' ? 1 - k : 1; frame = 'idle_0'; }   // GLITCH RAVEN : part cachée (0 = entier, 1 = disparu)
     const fi = data.f.indexOf(frame);
     const ox = Math.round(cv.width * seq.off - data.cx);        // sprite x → canvas x
     g.clearRect(0, 0, cv.width, cv.height);
@@ -579,7 +583,15 @@
         }
       g.globalAlpha = 1; g.restore();
     }
-    if (fi >= 0) g.drawImage(sheet, fi * 120, VIEW_TOP - bob, 120, VIEW_H, ox + jx, -jy, 120, VIEW_H);
+    if (fi >= 0 && gk == null) g.drawImage(sheet, fi * 120, VIEW_TOP - bob, 120, VIEW_H, ox + jx, -jy, 120, VIEW_H);
+    else if (fi >= 0) {   // GLITCH RAVEN : désintégration / réapparition — seul le bas du sprite (sous la ligne) est dessiné, ligne de pixels de couleurs
+      const top = 32 - VIEW_TOP, bot = 77 - VIEW_TOP, ly = Math.round(top + (bot - top) * gk), cxp = ox + data.cx, GC = ['#5af0ff', '#c050ff', '#ff3aa0', '#ffffff', '#3a7aff', '#8a3ad8', '#ff2a6a', '#9af8ff', '#78ef36'];
+      if (gk < 1) { g.save(); g.beginPath(); g.rect(0, ly, cv.width, cv.height - ly); g.clip(); g.drawImage(sheet, fi * 120, VIEW_TOP, 120, VIEW_H, ox, 0, 120, VIEW_H); g.restore(); }
+      if (gk > 0 && gk < 1 && !reduce) {
+        for (let n = 0; n < 26; n++) { const s = Math.random() < .25 ? 3 : Math.random() < .5 ? 2 : 1; g.globalAlpha = .5 + Math.random() * .5; px(g, Math.round(cxp + (Math.random() - .5) * 30), Math.round(ly - Math.random() * 12 * (1 + Math.random())), s, s, GC[(Math.random() * GC.length) | 0]); }
+        g.globalAlpha = .55; px(g, Math.round(cxp - 15), ly, 30, 1, '#ffffff'); g.globalAlpha = 1;
+      } else if (gk >= 1 && !reduce) { for (let n = 0; n < 6; n++) { g.globalAlpha = Math.random() * .8; px(g, Math.round(cxp + (Math.random() - .5) * 26), Math.round(top + Math.random() * (bot - top)), 1, 1, GC[(Math.random() * GC.length) | 0]); } g.globalAlpha = 1; }
+    }
     // hit spark on impact frames
     if (impact && data.tips[frame] && !reduce) { const [x, y] = data.tips[frame]; drawSpark(g, ox + x + 3, y - VIEW_TOP, Math.floor((t - acc) / 16)); }
     if (data.bills && p.mode === 'combo' && !reduce) drawJackBills(g, p, ox, tLoop);   // GOLDEN JACK : quelques billets s'envolent de son costume a chaque coup qui touche
@@ -860,7 +872,7 @@
         for (let n = 0; n < 8; n++) { const an = -Math.PI * (n + .5) / 8, rr = 2 + pt * 1.1; px(g, Math.round(x + Math.cos(an) * rr) - 1, Math.round(gy - 3 + Math.sin(an) * rr * .8) - 1, 2, 2, n % 2 ? '#fff2a0' : '#f6d248'); }
         g.restore();
       }
-    } else if (p.mode === 'special' && !reduce) {
+    } else if (p.mode === 'special' && !reduce && data.special !== 'glitch') {   // GLITCH RAVEN : pas de projectile (désintégration seulement)
       const launch = steps[0][1] + steps[1][1];
       const [hx, hy] = data.tips.special_1 || [80, 50];
       const tick = now / 16.67;
