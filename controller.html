@@ -329,6 +329,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none
   const endStick = e => { if (e.pointerId !== sid) return; sid = null; state.x = state.y = 0; knob.style.transform = 'translate(-50%,-50%)'; change(); };
   zone.addEventListener('pointerup', endStick); zone.addEventListener('pointercancel', endStick);
 
+  // Sons des boutons (comme les boutons tactiles du jeu sur mobile) : son « A » à l'appui et au relâché, joué sur le téléphone
+  const BSFX = { down: ['sound-A-button-down1', 'sound-A-button-down2', 'sound-A-button-down3'], up: ['sound-A-button-up1', 'sound-A-button-up2', 'sound-A-button-up3'] }, BBUF = { down: [], up: [] };
+  let bAC = null;
+  const bAudio = () => {
+    if (bAC) { if (bAC.state === 'suspended') bAC.resume().catch(() => {}); return; }
+    try { bAC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    for (const k in BSFX) BSFX[k].forEach((nm, i) => fetch('sfx/' + nm + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => bAC.decodeAudioData(b)).then(buf => { BBUF[k][i] = buf; }).catch(() => {}));
+  };
+  const bSound = k => { if (!bAC) return; const L = BBUF[k].filter(Boolean); if (!L.length) return; const s = bAC.createBufferSource(), g = bAC.createGain(); s.buffer = L[Math.random() * L.length | 0]; g.gain.value = 1.6; s.connect(g).connect(bAC.destination); s.start(); };
+  document.addEventListener('pointerdown', bAudio, true);
+
   // Boutons (glisser d'un bouton à l'autre possible)
   const bz = document.getElementById('btnZone'), owners = new Map();
   const pick = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest ? el.closest('.b') : null; };
@@ -337,7 +348,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none
     document.querySelectorAll('.b').forEach(b => b.classList.remove('on'));
     owners.forEach(el => { if (el) { now[el.dataset.b] = true; el.classList.add('on'); } });
     let changed = false;
-    for (const k in now) { if (now[k] && !btn[k] && navigator.vibrate) navigator.vibrate(18); if (now[k] !== btn[k]) changed = true; btn[k] = now[k]; }
+    for (const k in now) { if (now[k] && !btn[k] && navigator.vibrate) navigator.vibrate(18); if (now[k] !== btn[k]) { changed = true; bSound(now[k] ? 'down' : 'up'); } btn[k] = now[k]; }
     if (changed) change();
   };
   bz.addEventListener('pointerdown', e => { bz.setPointerCapture(e.pointerId); owners.set(e.pointerId, pick(e)); refresh(); e.preventDefault(); });
