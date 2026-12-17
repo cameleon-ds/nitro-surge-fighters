@@ -73,6 +73,7 @@ body.infight #touch{opacity:var(--tbo,1)}   /* v1.0.1129 : BUTTONS OPACITY (100 
 body.touch.needrot:not(.rotok) #rotate{display:flex}   /* démarré en portrait : reste affiché jusqu'au bouton CONTINUE */
 body:not(.infight) #startBtn{display:none}
 body:not(.infight) .by, body:not(.infight) .bx{filter:grayscale(1);opacity:.35}   /* menus : Y et X inutiles, grisés */   /* bouton START : uniquement pendant les combats */
+body.onmap .bx{filter:none;opacity:1}   /* v1.0.1210 : carte de l'ARCADE : X (caméra / zoom) actif, dans sa couleur */
 
 /* ---------- Bouton START (pause) ---------- */
 #startBtn{
