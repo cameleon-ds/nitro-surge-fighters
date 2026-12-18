@@ -31,10 +31,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none
 #btns{--b:min(78px,calc(var(--m)*.19));position:absolute;right:calc(calc(var(--w)*.06) + env(safe-area-inset-right));bottom:calc(var(--h)*.07);width:calc(var(--b)*2.9);height:calc(var(--b)*2.9)}
 .b{position:absolute;width:var(--b);height:var(--b);border-radius:50%;box-sizing:border-box;background-position:center;background-size:contain;background-repeat:no-repeat;transition:transform .08s ease-out,filter .08s ease-out;touch-action:none}
 .b.on{transform:scale(.91);filter:brightness(1.25)}
-.bx{left:calc(var(--b)*.95);top:0;background-image:url(controller/X.webp)}
-.by{left:0;top:calc(var(--b)*.95);background-image:url(controller/Y.webp)}
-.ba{left:calc(var(--b)*1.9);top:calc(var(--b)*.95);background-image:url(controller/A.webp)}
-.bb{left:calc(var(--b)*.95);top:calc(var(--b)*1.9);background-image:url(controller/B.webp)}
+.bx{left:calc(var(--b)*.95);top:0;background-image:url(controller/X.webp?v=2)}
+.by{left:0;top:calc(var(--b)*.95);background-image:url(controller/Y.webp?v=2)}
+.ba{left:calc(var(--b)*1.9);top:calc(var(--b)*.95);background-image:url(controller/A.webp?v=2)}
+.bb{left:calc(var(--b)*.95);top:calc(var(--b)*1.9);background-image:url(controller/B.webp?v=2)}
+/* v1.0.1214 : affichage des boutons choisi dans le jeu (message 'st', champ fmt) */
+body.fmt-pksc .by{background-image:url(controller/P.webp?v=2)} body.fmt-pksc .bx{background-image:url(controller/C.webp?v=2)} body.fmt-pksc .bb{background-image:url(controller/K.webp?v=2)} body.fmt-pksc .ba{background-image:url(controller/S.webp?v=2)}
+body.fmt-ps .by{background-image:url(controller/CARRE-ROSE.webp?v=2)} body.fmt-ps .bx{background-image:url(controller/TRIANGLE.webp?v=2)} body.fmt-ps .bb{background-image:url(controller/X-BLEU.webp?v=2)} body.fmt-ps .ba{background-image:url(controller/ROND.webp?v=2)}
 #start{position:absolute;left:50%;bottom:calc(calc(var(--h)*.05) + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;width:min(132px,34vw);aspect-ratio:111/50;background:url(controller/start.webp) center/contain no-repeat;transition:transform .08s ease-out,filter .08s ease-out}
 #start.on{transform:translateX(-50%) scale(.92);filter:brightness(1.25)}
 #fig{position:absolute;left:50%;top:calc(var(--h)*.2);transform:translateX(-50%);z-index:1;display:none;flex-direction:column;align-items:center;pointer-events:none}
@@ -85,6 +88,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none
 </style>
 </head>
 <body>
+<script>try { const f = localStorage.getItem('nsfCtlFmt'); if (f) { document.body.classList.add('fmt-' + f); document.body.dataset.fmt = f; } } catch (e) {}</script>
 <div id="rot">
   <img src="ctl-icon-512.png?v=2" alt="NSF-Controller">
   <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="16" rx="2"/><path d="M11 15h2"/><path d="M3 13a9 9 0 0 0 7 8"/><path d="M10 21l-2-0.5M10 21l-0.5-2"/></svg>
@@ -130,6 +134,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;touch-action:none
   const fig = document.getElementById('fig'), figImg = fig.querySelector('img'), figNm = fig.querySelector('.nm'), figHp = fig.querySelector('.hp i'), figRes = fig.querySelector('.res');
   let lastRes = null;
   function showState(m) {
+    if (m.fmt && document.body.dataset.fmt !== m.fmt) { document.body.classList.remove('fmt-xyba', 'fmt-pksc', 'fmt-ps'); document.body.classList.add('fmt-' + m.fmt); document.body.dataset.fmt = m.fmt; try { localStorage.setItem('nsfCtlFmt', m.fmt); } catch (e) {} }   /* v1.0.1214 */
     if (m.ch == null || !FACE_KEYS[m.ch]) { fig.style.display = 'none'; lastRes = null; return; }
     fig.style.display = 'flex'; fig.classList.toggle('p2', P === 2);
     const src = 'face_' + FACE_KEYS[m.ch] + '.jpg?v=' + (FACE_V[FACE_KEYS[m.ch]] || 9);

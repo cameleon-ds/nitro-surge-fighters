@@ -342,7 +342,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="pose-meta.js?v=3"></script>
+<script src="pose-meta.js?v=4"></script>
 <script>
 (() => {
   'use strict';
@@ -774,6 +774,13 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
   }
   const pzTestGetS = () => { try { return JSON.parse(localStorage.getItem('nsf_pz_test_s') || '{}') || {}; } catch (e) { return {}; } };
   function pzTestMergeS(live) { const o = pzTestGetS(); for (const pk in o) for (const key in o[pk]) { if (o[pk][key]) (live[pk] = live[pk] || {})[key] = o[pk][key]; else if (live[pk]) delete live[pk][key]; } return live; }
+  /* actions « état#saber / #rocket / #tong » : pendant un bonus de la caisse, dessinées avec l'objet en main */
+  const PZ_BON = { double: 'double', saber: 'sabre (bonus)', rocket: 'roquette (bonus)', tong: 'tong (bonus)' };
+  const pzLab = s => { const [a, b] = s.split('#'); return b ? a + ' · ' + (PZ_BON[b] || b) : a; };
+  function pzBonus(f, b) {
+    if (b === 'saber') { f.def = Object.assign({}, f.def, { sword: true, saber: true, float: false }); f.saberT = 9999; f.saberCol = 'blue'; f.saberIgn = 14; }
+    else if (b === 'rocket') f.rocketHeld = true; else if (b === 'tong') f.tongT = 9999;
+  }
   const pzSt = (nm, pn) => (PZ.staged && PZ.staged.nm === nm && PZ.staged.poses[pn]) || null;   // nouvelle pose chargée (non validée)
   const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
   function poseInit() {
@@ -803,7 +810,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     const nm = pzName(), a = pzAct(), st = pzSt(nm, it.p), stS = pzStS(it.p, a.s.split('#')[0]);
     const draw = (poses, alpha) => {
       W2.NSF_POSES = poses;
-      const d = N.fighterDef(PZ.ci, false), f = N.makeFighter(d, 0, 0, 1, false);
+      const d = N.fighterDef(PZ.ci, false), f = N.makeFighter(d, 0, 0, 1, false); pzBonus(f, a.s.split('#')[1]);
       Object.assign(f, { state: a.s.split('#')[0], t: it.t, air: it.air, vy: it.vy, roll: it.roll, apexT: it.apexT, throwType: it.tt, ghostDraw: !!it.g, flash: 0, tint: null, vx: 0 });
       N.setForcePose(it.p); try { N.drawFighter(f, -9999, -9999); } finally { N.setForcePose(null); }
       g.globalAlpha = alpha; g.drawImage(N.SPR, 0, 0, cv.width, cv.height); g.globalAlpha = 1;
@@ -822,7 +829,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     const nm = pzName(), q = ($('#pz-search').value || '').trim().toLowerCase();
     $('#pz-char').value = PZ.ci;
     const acts = pzActs().filter(a => !q || a.s.toLowerCase().includes(q));
-    $('#pz-acts').innerHTML = acts.map(a => `<div class="pz-act ${a.s === PZ.act ? 'on' : ''}" data-a="${esc(a.s)}"><span>${esc(a.s.replace('#', ' · '))}</span>${a.q.some(it => pzSt(nm, it.p) || pzStS(it.p, a.s.split('#')[0])) ? '<span class="pz-dot new" title="Nouvelle pose chargée (non validée)"></span>' : a.q.some(it => pzMod(nm, it.p)) ? '<span class="pz-dot" title="Pose modifiée en ligne"></span>' : `<small>${a.q.length}</small>`}</div>`).join('') || '<div class="loading">Aucune action</div>';
+    $('#pz-acts').innerHTML = acts.map(a => `<div class="pz-act ${a.s === PZ.act ? 'on' : ''}" data-a="${esc(a.s)}"><span>${esc(pzLab(a.s))}</span>${a.q.some(it => pzSt(nm, it.p) || pzStS(it.p, a.s.split('#')[0])) ? '<span class="pz-dot new" title="Nouvelle pose chargée (non validée)"></span>' : a.q.some(it => pzMod(nm, it.p)) ? '<span class="pz-dot" title="Pose modifiée en ligne"></span>' : `<small>${a.q.length}</small>`}</div>`).join('') || '<div class="loading">Aucune action</div>';
     const a = pzAct();
     $('#pz-chips').innerHTML = a ? a.q.map((it, i) => `<span class="pz-chip ${i === PZ.pi ? 'on' : ''}" data-i="${i}">${pzSt(nm, it.p) || pzStS(it.p, a.s.split('#')[0]) ? '<span class="pz-dot new"></span>' : pzMod(nm, it.p) ? '<span class="pz-dot"></span>' : ''}${esc(it.p)}</span>`).join('') : '';
     const st = !!(PZ.staged && PZ.staged.nm === nm);   // Validate / Cancel : pour tout le personnage
@@ -958,7 +965,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     }
     return out.reverse();
   }
-  const phActs = (nm, pn) => (pzMeta()[nm] || pzMeta().HIRO || []).filter(a => a.q.some(q => q.p === pn)).map(a => a.s.replace('#', ' · '));
+  const phActs = (nm, pn) => (pzMeta()[nm] || pzMeta().HIRO || []).filter(a => a.q.some(q => q.p === pn)).map(a => pzLab(a.s));
   function cropPair(cs) {   // recadre avant / après sur le personnage (même cadre pour les deux), agrandi 3x
     let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
     for (const c of cs) if (c) { const D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (D[(y * c.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
