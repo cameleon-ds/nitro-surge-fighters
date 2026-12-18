@@ -127,6 +127,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
 .pz-act.on{background:#101114;color:#fff;border-left-color:var(--nitro)}
 .pz-act small{color:#9a9ba1;font:700 10px ui-monospace,monospace}
 .pz-dot{width:7px;height:7px;border-radius:50%;background:var(--surge);flex:none}
+.pz-dot.new{background:#ff6a1a;box-shadow:0 0 0 2px #fff}
 .pz-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .pz-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #d6d7d9;font:700 11px ui-monospace,monospace;cursor:pointer;background:#fff}
 .pz-chip:hover{border-color:var(--ink)}
@@ -264,7 +265,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     <section id="view-poses" class="hidden">
       <div class="top">
         <div><button class="button button-ghost icon-btn burger" type="button" data-burger aria-label="Menu"><svg class="ico"><use href="#i-menu"/></svg></button>
-          <p class="eyebrow">Poses des combattants · poses-custom.js</p><h2>Poses Editor</h2><p class="lede">Modifie les poses en local avec <b>pose-editor.html</b>, puis choisis ici le personnage et la pose, <b>Upload new pose</b> (ton fichier poses-custom.js), regarde le résultat et <b>Validate</b> : la pose devient l'originale en ligne.</p></div>
+          <p class="eyebrow">Poses des combattants · poses-custom.js</p><h2>Poses Editor</h2><p class="lede">Modifie les poses en local avec <b>pose-editor.html</b>, puis choisis ici le personnage, <b>Upload new poses</b> (ton fichier poses-custom.js) : toutes les poses modifiées de ce personnage sont chargées en une fois (point orange). Regarde-les, puis <b>Validate</b> : elles deviennent toutes les originales en ligne.</p></div>
       </div>
       <div class="content">
         <div class="pz">
@@ -279,11 +280,11 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
             <div class="pz-bar">
               <button class="button button-ghost" id="pz-play" type="button"><svg class="ico"><use href="#i-play"/></svg>Lecture</button>
               <span class="pz-sp"></span>
-              <button class="button button-primary" id="pz-upload" type="button"><svg class="ico"><use href="#i-upload"/></svg>Upload new pose</button>
+              <button class="button button-primary" id="pz-upload" type="button"><svg class="ico"><use href="#i-upload"/></svg>Upload new poses</button>
               <button class="button button-ghost hidden" id="pz-cancel" type="button"><svg class="ico"><use href="#i-x"/></svg>Cancel</button>
               <button class="button button-primary hidden" id="pz-validate" type="button"><svg class="ico"><use href="#i-check"/></svg>Validate</button>
             </div>
-            <input type="file" id="pz-file" accept=".js,text/javascript" hidden>
+            <input type="file" id="pz-file" accept=".js" hidden>
             <p class="answers-note" id="pz-note"></p>
           </div>
         </div>
@@ -727,6 +728,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
   const pzItem = () => { const a = pzAct(); return a && a.q[Math.min(PZ.pi, a.q.length - 1)]; };
   const pzLive = (nm, pn) => (PZ.live && ((PZ.live[nm] && PZ.live[nm][pn]) || (PZ.live.tous && PZ.live.tous[pn]))) || null;
   const pzMod = (nm, pn) => !!pzLive(nm, pn);
+  const pzSt = (nm, pn) => (PZ.staged && PZ.staged.nm === nm && PZ.staged.poses[pn]) || null;   // nouvelle pose chargée (non validée)
   const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
   function poseInit() {
     if (PZ.started) return; PZ.started = true;
@@ -752,7 +754,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     cv.width = N.SPR.width * PZ_Z; cv.height = N.SPR.height * PZ_Z;
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
     g.fillStyle = '#2c2838'; g.fillRect(0, N.OY * PZ_Z, cv.width, 1);
-    const nm = pzName(), a = pzAct(), st = PZ.staged && PZ.staged.nm === nm && PZ.staged.pn === it.p ? PZ.staged : null;
+    const nm = pzName(), a = pzAct(), st = pzSt(nm, it.p);
     const draw = (poses, alpha) => {
       W2.NSF_POSES = poses;
       const d = N.fighterDef(PZ.ci, false), f = N.makeFighter(d, 0, 0, 1, false);
@@ -763,7 +765,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     const live = JSON.parse(JSON.stringify(PZ.live || {}));
     if (st) {   // nouvelle pose : l'originale en transparence derrière
       draw(live, .28);
-      const nw = JSON.parse(JSON.stringify(live)); (nw[nm] = nw[nm] || {})[it.p] = st.arr; draw(nw, 1);
+      const nw = JSON.parse(JSON.stringify(live)); (nw[nm] = nw[nm] || {})[it.p] = st; draw(nw, 1);
     } else draw(live, 1);
     const tag = $('#pz-tag'); tag.classList.toggle('new', !!st);
     tag.textContent = st ? 'Nouvelle pose (non validée) · ' + it.p : (pzMod(nm, it.p) ? 'Originale en ligne (modifiée) · ' : 'Originale du jeu · ') + it.p;
@@ -773,10 +775,10 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     const nm = pzName(), q = ($('#pz-search').value || '').trim().toLowerCase();
     $('#pz-char').value = PZ.ci;
     const acts = pzActs().filter(a => !q || a.s.toLowerCase().includes(q));
-    $('#pz-acts').innerHTML = acts.map(a => `<div class="pz-act ${a.s === PZ.act ? 'on' : ''}" data-a="${esc(a.s)}"><span>${esc(a.s.replace('#', ' · '))}</span>${a.q.some(it => pzMod(nm, it.p)) ? '<span class="pz-dot" title="Pose modifiée en ligne"></span>' : `<small>${a.q.length}</small>`}</div>`).join('') || '<div class="loading">Aucune action</div>';
+    $('#pz-acts').innerHTML = acts.map(a => `<div class="pz-act ${a.s === PZ.act ? 'on' : ''}" data-a="${esc(a.s)}"><span>${esc(a.s.replace('#', ' · '))}</span>${a.q.some(it => pzSt(nm, it.p)) ? '<span class="pz-dot new" title="Nouvelle pose chargée (non validée)"></span>' : a.q.some(it => pzMod(nm, it.p)) ? '<span class="pz-dot" title="Pose modifiée en ligne"></span>' : `<small>${a.q.length}</small>`}</div>`).join('') || '<div class="loading">Aucune action</div>';
     const a = pzAct();
-    $('#pz-chips').innerHTML = a ? a.q.map((it, i) => `<span class="pz-chip ${i === PZ.pi ? 'on' : ''}" data-i="${i}">${pzMod(nm, it.p) ? '<span class="pz-dot"></span>' : ''}${esc(it.p)}</span>`).join('') : '';
-    const st = !!(PZ.staged && PZ.staged.nm === nm && pzItem() && PZ.staged.pn === pzItem().p);
+    $('#pz-chips').innerHTML = a ? a.q.map((it, i) => `<span class="pz-chip ${i === PZ.pi ? 'on' : ''}" data-i="${i}">${pzSt(nm, it.p) ? '<span class="pz-dot new"></span>' : pzMod(nm, it.p) ? '<span class="pz-dot"></span>' : ''}${esc(it.p)}</span>`).join('') : '';
+    const st = !!(PZ.staged && PZ.staged.nm === nm);   // Validate / Cancel : pour tout le personnage
     $('#pz-validate').classList.toggle('hidden', !st); $('#pz-cancel').classList.toggle('hidden', !st);
     $('#pz-upload').disabled = PZ.busy || !PZ.live; $('#pz-validate').disabled = PZ.busy;
     $('#c-poses').textContent = PZ.live ? Object.values(PZ.live).reduce((n, o) => n + Object.keys(o || {}).length, 0) : '';
@@ -794,35 +796,46 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
   $('#pz-upload').addEventListener('click', () => { if (!pzItem()) return; $('#pz-file').value = ''; $('#pz-file').click(); });
   $('#pz-file').addEventListener('change', async e => {
     const file = e.target.files && e.target.files[0]; if (!file) return;
-    const it = pzItem(), nm = pzName();
+    if (file.name !== 'poses-custom.js') { toast('Seul le fichier poses-custom.js est accepté (fichier choisi : ' + file.name + ')', true); e.target.value = ''; return; }
+    if (file.size > 2e6) { toast('poses-custom.js trop lourd (plus de 2 Mo) : ce n\'est pas le bon fichier', true); e.target.value = ''; return; }
+    const nm = pzName();
     try {
       const t = await file.text(), i = t.indexOf('window.NSF_POSES ='); if (i < 0) throw new Error('Ce fichier n\'est pas un poses-custom.js.');
       const up = JSON.parse(t.slice(i + 18).trim().replace(/;\s*$/, ''));
-      const arr = (up[nm] && up[nm][it.p]) || (up.tous && up.tous[it.p]);
-      if (!Array.isArray(arr) || arr.length !== 22) { toast('Pas de pose « ' + it.p + ' » modifiée pour ' + nm + ' dans ce fichier', true); return; }
-      const cur = pzLive(nm, it.p) || (PZ.N.POSES[it.p] || []);
-      if (same(arr, cur)) { toast('Cette pose est identique à l\'originale en ligne', true); return; }
-      PZ.staged = { nm, pn: it.p, arr: arr.slice() };
-      pzNote('Nouvelle pose <b>' + esc(nm) + ' › ' + esc(it.p) + '</b> chargée depuis <b>' + esc(file.name) + '</b>. L\'originale est en transparence derrière. <b>Validate</b> pour la mettre en ligne, <b>Cancel</b> pour garder l\'originale.');
+      const mine = up[nm] || {}, poses = {};   // v1.0.1211 : un seul upload = toutes les poses modifiées de CE personnage
+      for (const [pn, arr] of Object.entries(mine)) {
+        if (!/^[A-Za-z0-9_]{1,24}$/.test(pn) || !Array.isArray(arr) || arr.length !== 22 || !arr.every(x => typeof x === 'number' && isFinite(x))) continue;
+        const cur = pzLive(nm, pn) || PZ.N.POSES[pn] || [];
+        if (!same(arr, cur)) poses[pn] = arr.slice();
+      }
+      const list = Object.keys(poses).sort();
+      if (!list.length) { toast(Object.keys(mine).length ? 'Les poses de ' + nm + ' dans ce fichier sont identiques aux originales en ligne' : 'Aucune pose modifiée pour ' + nm + ' dans ce fichier', true); return; }
+      PZ.staged = { nm, poses };
+      const it = pzItem(); if (!it || !poses[it.p]) {   // on se place sur la première nouvelle pose
+        const acts = pzActs(); outer: for (const a of acts) for (let k = 0; k < a.q.length; k++) if (poses[a.q[k].p]) { PZ.act = a.s; PZ.pi = k; break outer; }
+      }
+      const known = new Set(pzActs().flatMap(a => a.q.map(q => q.p))), hidden = list.filter(pn => !known.has(pn));
+      pzNote(list.length + ' nouvelle(s) pose(s) pour <b>' + esc(nm) + '</b> chargée(s) depuis <b>' + esc(file.name) + '</b> : ' + list.map(esc).join(', ') + ' (point orange). L\'originale est en transparence derrière. <b>Validate</b> les met toutes en ligne, <b>Cancel</b> les annule toutes.' + (hidden.length ? '<br>Pas dans la liste des actions (publiées quand même) : ' + hidden.map(esc).join(', ') : ''));
       pzRender();
     } catch (err) { toast('Fichier illisible : ' + (err.message || err), true); }
   });
-  $('#pz-cancel').addEventListener('click', () => { PZ.staged = null; pzNote('Nouvelle pose annulée : l\'originale est conservée.'); pzRender(); });
+  $('#pz-cancel').addEventListener('click', () => { PZ.staged = null; pzNote('Nouvelles poses annulées : les originales sont conservées.'); pzRender(); });
   $('#pz-validate').addEventListener('click', async () => {
     const st = PZ.staged; if (!st || PZ.busy) return;
+    const list = Object.keys(st.poses).sort(), lab = esc(st.nm) + ' › ' + list.map(esc).join(', ');
     PZ.busy = true; pzRender(); pzNote(PZ_TEST ? 'Validation (test local)…' : 'Publication…');
     try {
-      const nw = JSON.parse(JSON.stringify(PZ.live || {})); (nw[st.nm] = nw[st.nm] || {})[st.pn] = st.arr;
+      const nw = JSON.parse(JSON.stringify(PZ.live || {})); nw[st.nm] = Object.assign(nw[st.nm] || {}, st.poses);
       if (PZ_TEST) {   // test local : rien n'est envoyé à GitHub
-        const o = pzTestGet(); (o[st.nm] = o[st.nm] || {})[st.pn] = st.arr; pzTestSet(o);
+        const o = pzTestGet(); o[st.nm] = Object.assign(o[st.nm] || {}, st.poses); pzTestSet(o);
         PZ.live = nw; PZ.staged = null;
-        pzNote('Pose <b>' + esc(st.nm) + ' › ' + esc(st.pn) + '</b> validée <b>en test local</b> : c\'est la nouvelle originale dans ce navigateur. Rien n\'a été publié en ligne.');
-        toast('Pose validée (test local)'); PZ.busy = false; pzRender(); return;
+        pzNote(list.length + ' pose(s) validée(s) <b>en test local</b> : ' + lab + '. Ce sont les nouvelles originales dans ce navigateur. Rien n\'a été publié en ligne.');
+        toast('Poses validées (test local)'); PZ.busy = false; pzRender(); return;
       }
-      const r = await poseCall('save', { poses: nw, summary: st.nm + ' › ' + st.pn });
+      const r = await poseCall('save', { poses: nw, summary: st.nm + ' › ' + list.join(', ') });
       PZ.live = nw; PZ.staged = null;
-      pzNote('Pose <b>' + esc(st.nm) + ' › ' + esc(st.pn) + '</b> validée : c\'est la nouvelle originale. Le jeu en ligne est à jour d\'ici 1 à 2 minutes.' + (r.commit_url ? ' <a href="' + esc(r.commit_url) + '" target="_blank" rel="noopener">Voir sur GitHub</a>' : ''));
-      toast('Pose validée');
+      pzNote(list.length + ' pose(s) validée(s) : ' + lab + '. Ce sont les nouvelles originales. Le jeu en ligne est à jour d\'ici 1 à 2 minutes.' + (r.commit_url ? ' <a href="' + esc(r.commit_url) + '" target="_blank" rel="noopener">Voir sur GitHub</a>' : ''));
+      toast('Poses validées');
     } catch (err) { pzNote('<span style="color:var(--danger)">' + esc(err.message || err) + '</span>'); toast('Publication refusée', true); }
     PZ.busy = false; pzRender();
   });
