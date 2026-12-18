@@ -1,6 +1,9 @@
-// Poses modifiées avec l'éditeur de poses (editeur-poses.html).
+// Poses modifiées avec l'éditeur de poses (pose-editor.html / back office Poses Editor).
 // Ce fichier est écrit par l'éditeur : ne pas le modifier à la main.
 window.NSF_POSES = {
+  "GRANY-T": {
+    "idle0": [3, -55, 1, -47, -1, -29, 11, -39, 17.5, -43.5, 4, -38, 9, -45, 7, -15, 11, 0, -8, -14, -12, 0]
+  },
   "GROG": {
     "gq1": [9, -36, 7, -29, 0, -14, 14, -18, 26, -3.5, 9.5, -16.5, 20, -4.5, 12, -10, 14, 0, -8, -6, -16, 0],
     "idle0": [4.5, -54, 1, -47, -1, -29, 9, -40, 14, -48, 4, -38, 9, -45, 7, -15, 11, 0, -8, -14, -12, 0],
