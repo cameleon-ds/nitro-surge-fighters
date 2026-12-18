@@ -119,6 +119,25 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
 .answers-note{margin:14px 0 0;font-size:11px;color:var(--muted)}
 @media(max-width:900px){.arow{grid-template-columns:24px 1fr}.arow .num{display:none}.arow .afields,.arow .actions{grid-column:2}}
 .empty{padding:40px;text-align:center;color:var(--muted);border:1px dashed #d6d7d9;font-size:12px}
+.pz{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start}
+.pz-side select,.pz-side input{height:40px;border:1px solid #d6d7d9;background:#fff;padding:0 10px;font-size:13px;color:var(--ink);font-weight:600;letter-spacing:0;text-transform:none}
+.pz-acts{display:flex;flex-direction:column;gap:2px;margin-top:8px;max-height:58vh;overflow:auto;border:1px solid var(--line)}
+.pz-act{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer;border-left:3px solid transparent}
+.pz-act:hover{background:var(--paper)}
+.pz-act.on{background:#101114;color:#fff;border-left-color:var(--nitro)}
+.pz-act small{color:#9a9ba1;font:700 10px ui-monospace,monospace}
+.pz-dot{width:7px;height:7px;border-radius:50%;background:var(--surge);flex:none}
+.pz-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pz-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #d6d7d9;font:700 11px ui-monospace,monospace;cursor:pointer;background:#fff}
+.pz-chip:hover{border-color:var(--ink)}
+.pz-chip.on{background:var(--nitro);border-color:var(--nitro);color:#101114}
+.pz-view{position:relative;background:#16151b;display:grid;place-items:center;min-height:360px;padding:16px;border:1px solid #2a2a31}
+.pz-view canvas{image-rendering:pixelated;max-width:100%}
+.pz-tag{position:absolute;left:12px;top:12px;font:800 9px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:#ffffff1a;padding:6px 9px}
+.pz-tag.new{background:var(--surge)}
+.pz-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.pz-sp{flex:1}
+@media (max-width:900px){.pz{grid-template-columns:1fr}.pz-acts{max-height:30vh}}
 .loading{padding:40px;text-align:center;color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 
 /* ---------- modal / toast ---------- */
@@ -164,6 +183,11 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
   <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l13 7-6 1.5L9 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M17 15h4v4h-4z" fill="currentColor"/></symbol>
   <symbol id="i-header" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 13h11l-2 6H8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pose" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v7M12 9l-5 3M12 9l5-2M12 14l-4 7M12 14l5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></symbol>
 </svg>
 
 <!-- LOGIN -->
@@ -189,6 +213,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
       <button class="nav-btn" data-view="walls" type="button"><svg class="ico"><use href="#i-image"/></svg>Wallpapers<span class="count" id="c-walls"></span></button>
       <button class="nav-btn" data-view="answers" type="button"><svg class="ico"><use href="#i-cursor"/></svg>Mouse Answers<span class="count" id="c-answers"></span></button>
       <button class="nav-btn" data-view="nav" type="button"><svg class="ico"><use href="#i-header"/></svg>Header Messages<span class="count" id="c-nav"></span></button>
+      <button class="nav-btn" data-view="poses" type="button"><svg class="ico"><use href="#i-pose"/></svg>Poses Editor<span class="count" id="c-poses"></span></button>
     </nav>
     <div class="side-foot">
       <div class="side-user" id="side-user"></div>
@@ -235,6 +260,35 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
       </div>
       <div class="content"><div class="list" id="nav-list"><div class="loading">Chargement…</div></div><p class="answers-note" id="nav-note"></p></div>
     </section>
+    <!-- POSES EDITOR -->
+    <section id="view-poses" class="hidden">
+      <div class="top">
+        <div><button class="button button-ghost icon-btn burger" type="button" data-burger aria-label="Menu"><svg class="ico"><use href="#i-menu"/></svg></button>
+          <p class="eyebrow">Poses des combattants · poses-custom.js</p><h2>Poses Editor</h2><p class="lede">Modifie les poses en local avec <b>pose-editor.html</b>, puis choisis ici le personnage et la pose, <b>Upload new pose</b> (ton fichier poses-custom.js), regarde le résultat et <b>Validate</b> : la pose devient l'originale en ligne.</p></div>
+      </div>
+      <div class="content">
+        <div class="pz">
+          <div class="pz-side">
+            <label class="f">Personnage<select id="pz-char"></select></label>
+            <label class="f" style="margin-top:14px">Actions<input type="search" id="pz-search" placeholder="Filtrer…"></label>
+            <div class="pz-acts" id="pz-acts"><div class="loading">Chargement…</div></div>
+          </div>
+          <div class="pz-main">
+            <div class="pz-chips" id="pz-chips"></div>
+            <div class="pz-view"><canvas id="pz-canvas"></canvas><div class="pz-tag" id="pz-tag"></div></div>
+            <div class="pz-bar">
+              <button class="button button-ghost" id="pz-play" type="button"><svg class="ico"><use href="#i-play"/></svg>Lecture</button>
+              <span class="pz-sp"></span>
+              <button class="button button-primary" id="pz-upload" type="button"><svg class="ico"><use href="#i-upload"/></svg>Upload new pose</button>
+              <button class="button button-ghost hidden" id="pz-cancel" type="button"><svg class="ico"><use href="#i-x"/></svg>Cancel</button>
+              <button class="button button-primary hidden" id="pz-validate" type="button"><svg class="ico"><use href="#i-check"/></svg>Validate</button>
+            </div>
+            <input type="file" id="pz-file" accept=".js,text/javascript" hidden>
+            <p class="answers-note" id="pz-note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -253,6 +307,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="pose-meta.js?v=1"></script>
 <script>
 (() => {
   'use strict';
@@ -297,6 +352,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     $('#view-walls').classList.toggle('hidden', b.dataset.view !== 'walls');
     $('#view-answers').classList.toggle('hidden', b.dataset.view !== 'answers');
     $('#view-nav').classList.toggle('hidden', b.dataset.view !== 'nav');
+    $('#view-poses').classList.toggle('hidden', b.dataset.view !== 'poses'); if (b.dataset.view === 'poses') poseInit();
     $('#side').classList.remove('open');
   }));
   document.querySelectorAll('[data-burger]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); $('#side').classList.toggle('open'); }));
@@ -637,6 +693,138 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
       renderWalls(); closeWall(); toast(w ? 'Image remplacée' : 'Wallpaper ajouté');
     } catch (err) { $('#wm-err').textContent = 'Erreur : ' + (err.message || err); }
     ok.disabled = false; ok.textContent = 'Enregistrer';
+  });
+
+  /* ---------- POSES EDITOR ----------
+     Poses en ligne = poses-custom.js sur GitHub (fonction Supabase « poses » : get / save).
+     Upload new pose : on lit le poses-custom.js local (pose-editor.html), on prend la pose choisie, on l'affiche.
+     Validate : elle remplace la pose en ligne (commit GitHub) et devient la nouvelle originale. Cancel : on revient à l'originale. */
+  const PZ = { live: null, staged: null, ci: 0, act: null, pi: 0, N: null, W: null, playT: null, busy: false, started: false };
+  const PZ_Z = 5;
+  /* Mode test local (localhost / réseau local / fichier) : Validate ne publie rien sur GitHub ;
+     les poses validées sont gardées seulement dans ce navigateur (localStorage nsf_pz_test). */
+  const PZ_TEST = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname) || /\.local$/.test(location.hostname);
+  const pzTestGet = () => { try { return JSON.parse(localStorage.getItem('nsf_pz_test') || '{}') || {}; } catch (e) { return {}; } };
+  const pzTestSet = o => { try { localStorage.setItem('nsf_pz_test', JSON.stringify(o)); } catch (e) {} };
+  function pzTestMerge(live) { const o = pzTestGet(); for (const nm in o) for (const pn in o[nm]) (live[nm] = live[nm] || {})[pn] = o[nm][pn]; return live; }
+  const pzTestCount = () => Object.values(pzTestGet()).reduce((n, o) => n + Object.keys(o || {}).length, 0);
+  function pzTestBanner() {
+    if (!PZ_TEST) return '';
+    const n = pzTestCount();
+    return '<b style="color:var(--danger)">MODE TEST LOCAL</b> : Validate ne publie rien en ligne (prod intacte), la pose validée est gardée seulement dans ce navigateur.' + (n ? ' ' + n + ' pose(s) validée(s) en test. <a href="#" id="pz-test-reset">Effacer les tests</a>' : '');
+  }
+  async function poseCall(action, payload = {}) {
+    const { data } = await sb.auth.getSession(); const tk = data.session && data.session.access_token;
+    if (!tk) throw new Error('Session expirée : reconnecte-toi.');
+    const r = await fetch(SB_URL + '/functions/v1/poses', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + tk }, body: JSON.stringify(Object.assign({ action }, payload)) });
+    const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || ('Erreur ' + r.status)); return j;
+  }
+  const pzMeta = () => window.NSF_POSE_META || {};
+  const pzNames = () => PZ.N ? PZ.N.DEFS.map(d => d.name) : [];
+  const pzName = () => pzNames()[PZ.ci];
+  const pzActs = () => pzMeta()[pzName()] || pzMeta().HIRO || [];   // nouveaux personnages : actions de HIRO (coups de base)
+  const pzAct = () => pzActs().find(a => a.s === PZ.act) || pzActs()[0];
+  const pzItem = () => { const a = pzAct(); return a && a.q[Math.min(PZ.pi, a.q.length - 1)]; };
+  const pzLive = (nm, pn) => (PZ.live && ((PZ.live[nm] && PZ.live[nm][pn]) || (PZ.live.tous && PZ.live.tous[pn]))) || null;
+  const pzMod = (nm, pn) => !!pzLive(nm, pn);
+  const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+  function poseInit() {
+    if (PZ.started) return; PZ.started = true;
+    const ifr = document.createElement('iframe'); ifr.src = 'pose-preview.html?v=1'; ifr.setAttribute('aria-hidden', 'true'); ifr.style.cssText = 'position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none;left:-9999px';
+    ifr.addEventListener('load', () => {
+      PZ.W = ifr.contentWindow; PZ.N = PZ.W.__NSF;
+      if (!PZ.N) { $('#pz-acts').innerHTML = '<div class="loading">Le moteur du jeu (main.js) ne s\'est pas chargé.</div>'; return; }
+      $('#pz-char').innerHTML = pzNames().map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
+      PZ.act = (pzActs().find(a => a.s === 'idle') || pzActs()[0] || {}).s;
+      pzRender();
+    });
+    document.body.appendChild(ifr);
+    poseCall('get').then(r => { PZ.live = PZ_TEST ? pzTestMerge(r.poses || {}) : (r.poses || {}); pzNote(pzTestBanner()); pzRender(); }).catch(e => { PZ.live = {}; pzNote('<span style="color:var(--danger)">' + esc(e.message) + '</span>'); pzRender(); });
+  }
+  function pzNote(h) { const b = pzTestBanner(); $('#pz-note').innerHTML = (h || '') + (b && h && h !== b ? '<br>' + b : ''); }
+  $('#pz-note').addEventListener('click', e => {
+    if (!e.target.closest('#pz-test-reset')) return; e.preventDefault();
+    pzTestSet({}); PZ.staged = null; PZ.live = null; pzNote('Tests effacés. Rechargement des poses en ligne…'); pzRender();
+    poseCall('get').then(r => { PZ.live = r.poses || {}; pzNote(pzTestBanner()); pzRender(); }).catch(err => { PZ.live = {}; pzNote('<span style="color:var(--danger)">' + esc(err.message) + '</span>'); pzRender(); });
+  });
+  function pzDraw() {
+    const N = PZ.N, W2 = PZ.W, it = pzItem(), cv = $('#pz-canvas'); if (!N || !it) return;
+    cv.width = N.SPR.width * PZ_Z; cv.height = N.SPR.height * PZ_Z;
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
+    g.fillStyle = '#2c2838'; g.fillRect(0, N.OY * PZ_Z, cv.width, 1);
+    const nm = pzName(), a = pzAct(), st = PZ.staged && PZ.staged.nm === nm && PZ.staged.pn === it.p ? PZ.staged : null;
+    const draw = (poses, alpha) => {
+      W2.NSF_POSES = poses;
+      const d = N.fighterDef(PZ.ci, false), f = N.makeFighter(d, 0, 0, 1, false);
+      Object.assign(f, { state: a.s.split('#')[0], t: it.t, air: it.air, vy: it.vy, roll: it.roll, apexT: it.apexT, throwType: it.tt, ghostDraw: !!it.g, flash: 0, tint: null, vx: 0 });
+      N.setForcePose(it.p); try { N.drawFighter(f, -9999, -9999); } finally { N.setForcePose(null); }
+      g.globalAlpha = alpha; g.drawImage(N.SPR, 0, 0, cv.width, cv.height); g.globalAlpha = 1;
+    };
+    const live = JSON.parse(JSON.stringify(PZ.live || {}));
+    if (st) {   // nouvelle pose : l'originale en transparence derrière
+      draw(live, .28);
+      const nw = JSON.parse(JSON.stringify(live)); (nw[nm] = nw[nm] || {})[it.p] = st.arr; draw(nw, 1);
+    } else draw(live, 1);
+    const tag = $('#pz-tag'); tag.classList.toggle('new', !!st);
+    tag.textContent = st ? 'Nouvelle pose (non validée) · ' + it.p : (pzMod(nm, it.p) ? 'Originale en ligne (modifiée) · ' : 'Originale du jeu · ') + it.p;
+  }
+  function pzRender() {
+    if (!PZ.N) return;
+    const nm = pzName(), q = ($('#pz-search').value || '').trim().toLowerCase();
+    $('#pz-char').value = PZ.ci;
+    const acts = pzActs().filter(a => !q || a.s.toLowerCase().includes(q));
+    $('#pz-acts').innerHTML = acts.map(a => `<div class="pz-act ${a.s === PZ.act ? 'on' : ''}" data-a="${esc(a.s)}"><span>${esc(a.s.replace('#', ' · '))}</span>${a.q.some(it => pzMod(nm, it.p)) ? '<span class="pz-dot" title="Pose modifiée en ligne"></span>' : `<small>${a.q.length}</small>`}</div>`).join('') || '<div class="loading">Aucune action</div>';
+    const a = pzAct();
+    $('#pz-chips').innerHTML = a ? a.q.map((it, i) => `<span class="pz-chip ${i === PZ.pi ? 'on' : ''}" data-i="${i}">${pzMod(nm, it.p) ? '<span class="pz-dot"></span>' : ''}${esc(it.p)}</span>`).join('') : '';
+    const st = !!(PZ.staged && PZ.staged.nm === nm && pzItem() && PZ.staged.pn === pzItem().p);
+    $('#pz-validate').classList.toggle('hidden', !st); $('#pz-cancel').classList.toggle('hidden', !st);
+    $('#pz-upload').disabled = PZ.busy || !PZ.live; $('#pz-validate').disabled = PZ.busy;
+    $('#c-poses').textContent = PZ.live ? Object.values(PZ.live).reduce((n, o) => n + Object.keys(o || {}).length, 0) : '';
+    pzDraw();
+  }
+  $('#pz-char').addEventListener('change', e => { PZ.ci = +e.target.value; const keep = pzActs().find(a => a.s === PZ.act); PZ.act = (keep || pzActs().find(a => a.s === 'idle') || pzActs()[0] || {}).s; PZ.pi = 0; pzRender(); });
+  $('#pz-search').addEventListener('input', pzRender);
+  $('#pz-acts').addEventListener('click', e => { const el = e.target.closest('.pz-act'); if (!el) return; PZ.act = el.dataset.a; PZ.pi = 0; pzRender(); });
+  $('#pz-chips').addEventListener('click', e => { const el = e.target.closest('.pz-chip'); if (!el) return; PZ.pi = +el.dataset.i; pzRender(); });
+  $('#pz-play').addEventListener('click', () => {
+    const on = !PZ.playT; clearInterval(PZ.playT); PZ.playT = null;
+    if (on) PZ.playT = setInterval(() => { const a = pzAct(); if (!a) return; PZ.pi = (PZ.pi + 1) % a.q.length; pzRender(); }, 140);
+    $('#pz-play').innerHTML = on ? '<svg class="ico"><use href="#i-pause"/></svg>Pause' : '<svg class="ico"><use href="#i-play"/></svg>Lecture';
+  });
+  $('#pz-upload').addEventListener('click', () => { if (!pzItem()) return; $('#pz-file').value = ''; $('#pz-file').click(); });
+  $('#pz-file').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    const it = pzItem(), nm = pzName();
+    try {
+      const t = await file.text(), i = t.indexOf('window.NSF_POSES ='); if (i < 0) throw new Error('Ce fichier n\'est pas un poses-custom.js.');
+      const up = JSON.parse(t.slice(i + 18).trim().replace(/;\s*$/, ''));
+      const arr = (up[nm] && up[nm][it.p]) || (up.tous && up.tous[it.p]);
+      if (!Array.isArray(arr) || arr.length !== 22) { toast('Pas de pose « ' + it.p + ' » modifiée pour ' + nm + ' dans ce fichier', true); return; }
+      const cur = pzLive(nm, it.p) || (PZ.N.POSES[it.p] || []);
+      if (same(arr, cur)) { toast('Cette pose est identique à l\'originale en ligne', true); return; }
+      PZ.staged = { nm, pn: it.p, arr: arr.slice() };
+      pzNote('Nouvelle pose <b>' + esc(nm) + ' › ' + esc(it.p) + '</b> chargée depuis <b>' + esc(file.name) + '</b>. L\'originale est en transparence derrière. <b>Validate</b> pour la mettre en ligne, <b>Cancel</b> pour garder l\'originale.');
+      pzRender();
+    } catch (err) { toast('Fichier illisible : ' + (err.message || err), true); }
+  });
+  $('#pz-cancel').addEventListener('click', () => { PZ.staged = null; pzNote('Nouvelle pose annulée : l\'originale est conservée.'); pzRender(); });
+  $('#pz-validate').addEventListener('click', async () => {
+    const st = PZ.staged; if (!st || PZ.busy) return;
+    PZ.busy = true; pzRender(); pzNote(PZ_TEST ? 'Validation (test local)…' : 'Publication…');
+    try {
+      const nw = JSON.parse(JSON.stringify(PZ.live || {})); (nw[st.nm] = nw[st.nm] || {})[st.pn] = st.arr;
+      if (PZ_TEST) {   // test local : rien n'est envoyé à GitHub
+        const o = pzTestGet(); (o[st.nm] = o[st.nm] || {})[st.pn] = st.arr; pzTestSet(o);
+        PZ.live = nw; PZ.staged = null;
+        pzNote('Pose <b>' + esc(st.nm) + ' › ' + esc(st.pn) + '</b> validée <b>en test local</b> : c\'est la nouvelle originale dans ce navigateur. Rien n\'a été publié en ligne.');
+        toast('Pose validée (test local)'); PZ.busy = false; pzRender(); return;
+      }
+      const r = await poseCall('save', { poses: nw, summary: st.nm + ' › ' + st.pn });
+      PZ.live = nw; PZ.staged = null;
+      pzNote('Pose <b>' + esc(st.nm) + ' › ' + esc(st.pn) + '</b> validée : c\'est la nouvelle originale. Le jeu en ligne est à jour d\'ici 1 à 2 minutes.' + (r.commit_url ? ' <a href="' + esc(r.commit_url) + '" target="_blank" rel="noopener">Voir sur GitHub</a>' : ''));
+      toast('Pose validée');
+    } catch (err) { pzNote('<span style="color:var(--danger)">' + esc(err.message || err) + '</span>'); toast('Publication refusée', true); }
+    PZ.busy = false; pzRender();
   });
 })();
 </script>

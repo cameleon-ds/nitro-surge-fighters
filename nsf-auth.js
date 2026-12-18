@@ -6,7 +6,7 @@
 'use strict';
 const SB_URL = 'https://wjuqigklzbulqyewkdwe.supabase.co';
 const SB_KEY = 'sb_publishable_YBogVNeEglj0LY0B4QxrnQ_E6VT9GNW';   // clé publique (lecture protégée par les règles de la base)
-const EDITOR_URL = 'https://nitrosurgefighters.com/editeur-poses.html';
+const EDITOR_URL = 'https://nitrosurgefighters.com/pose-editor.html';
 const ONLINE = location.protocol !== 'file:';
 
 const ICON = {
@@ -114,7 +114,7 @@ function profileButton(host, user, opts = {}) {
     menu = document.createElement('div'); menu.className = 'nsfa-menu';
     menu.style.left = r.left + 'px'; menu.style.top = (r.bottom + 8) + 'px';
     menu.innerHTML = `<div class="who">Connecté : ${esc(user.email)}</div>` +
-      (opts.editorLink ? `<a href="editeur-poses.html">${ICON.edit}Éditeur de poses</a>` : '') +
+      (opts.editorLink ? `<a href="pose-editor.html">${ICON.edit}Éditeur de poses</a>` : '') +
       `<a href="profil.html">${ICON.user}Mon profil</a><a data-out>${ICON.out}Déconnexion</a>`;
     menu.querySelector('[data-out]').addEventListener('click', async () => { if (opts.beforeLogout && opts.beforeLogout() === false) return; await client().auth.signOut(); location.reload(); });
     document.body.appendChild(menu);
