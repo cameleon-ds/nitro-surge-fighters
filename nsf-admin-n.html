@@ -156,6 +156,11 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
 .ph-th canvas{display:block;width:auto;height:160px;max-width:240px;padding:6px;background:#1a1b20;margin-bottom:5px;image-rendering:pixelated}
 .pz-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .pz-sp{flex:1}
+.pz-scope{display:flex;align-items:center;border:1px solid #d6d7d9;height:40px}
+.pz-scope span{padding:0 10px;font:800 9px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.pz-scope button{height:100%;border:0;border-left:1px solid #d6d7d9;background:#fff;padding:0 12px;font:700 11px Inter,sans-serif;color:var(--ink);cursor:pointer}
+.pz-scope button:hover{background:var(--paper)}
+.pz-scope button.on{background:var(--ink);color:#fff}
 @media (max-width:900px){.pz{grid-template-columns:1fr}.pz-acts{max-height:30vh}}
 .loading{padding:40px;text-align:center;color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 
@@ -285,7 +290,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     <section id="view-poses" class="hidden">
       <div class="top">
         <div><button class="button button-ghost icon-btn burger" type="button" data-burger aria-label="Menu"><svg class="ico"><use href="#i-menu"/></svg></button>
-          <p class="eyebrow">Poses des combattants · poses-custom.js</p><h2>Poses Editor</h2><p class="lede">Modifie les poses en local avec <b>pose-editor.html</b>, puis choisis ici le personnage, <b>Upload new poses / images</b> (ton fichier poses-custom.js et/ou sprites-custom.js pour les images Piskel) : toutes les poses et images modifiées de ce personnage sont chargées en une fois (point orange). Regarde-les, puis <b>Validate</b> : elles deviennent toutes les originales en ligne.</p></div>
+          <p class="eyebrow">Poses des combattants · poses-custom.js</p><h2>Poses Editor</h2><p class="lede">Modifie les poses en local avec <b>pose-editor.html</b>, puis choisis ici le personnage, <b>Upload new poses / images</b> (ton fichier poses-custom.js et/ou sprites-custom.js pour les images Piskel) : choisis la portée : <b>cette frame</b>, <b>toute la pose</b> affichée ou <b>tout le personnage</b> (toutes ses poses et images retouchées). Les changements sont marqués d'un point orange ; regarde-les, puis <b>Validate</b> : ils deviennent les originales en ligne.</p></div>
       </div>
       <div class="content">
         <div class="pz">
@@ -300,6 +305,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
             <div class="pz-bar">
               <button class="button button-ghost" id="pz-play" type="button"><svg class="ico"><use href="#i-play"/></svg>Lecture</button>
               <span class="pz-sp"></span>
+              <div class="pz-scope" id="pz-scope" role="group" aria-label="Portée de l'upload"><span>Upload</span><button type="button" data-v="frame" title="Seulement la frame affichée">Cette frame</button><button type="button" data-v="action" title="Toutes les frames de la pose (action) affichée">Toute la pose</button><button type="button" data-v="all" class="on" title="Toutes les poses et images retouchées de ce personnage">Tout le personnage</button></div>
               <button class="button button-primary" id="pz-upload" type="button"><svg class="ico"><use href="#i-upload"/></svg>Upload new poses / images</button>
               <button class="button button-ghost hidden" id="pz-cancel" type="button"><svg class="ico"><use href="#i-x"/></svg>Cancel</button>
               <button class="button button-primary hidden" id="pz-validate" type="button"><svg class="ico"><use href="#i-check"/></svg>Validate</button>
@@ -730,7 +736,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
      Upload new pose : on lit le poses-custom.js local (pose-editor.html), on prend la pose choisie, on l'affiche.
      Validate : elle remplace la pose en ligne (commit GitHub) et devient la nouvelle originale. Cancel : on revient à l'originale. */
   const pzReady = [];   // fonctions à lancer quand le moteur du jeu est chargé (Poses History)
-  const PZ = { live: null, staged: null, ci: 0, act: null, pi: 0, N: null, W: null, playT: null, busy: false, started: false };
+  const PZ = { upScope: 'all', live: null, staged: null, ci: 0, act: null, pi: 0, N: null, W: null, playT: null, busy: false, started: false };
   const PZ_Z = 5;
   /* Mode test local (localhost / réseau local / fichier) : Validate ne publie rien sur GitHub ;
      les poses validées sont gardées seulement dans ce navigateur (localStorage nsf_pz_test). */
@@ -834,6 +840,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     if (on) PZ.playT = setInterval(() => { const a = pzAct(); if (!a) return; PZ.pi = (PZ.pi + 1) % a.q.length; pzRender(); }, 140);
     $('#pz-play').innerHTML = on ? '<svg class="ico"><use href="#i-pause"/></svg>Pause' : '<svg class="ico"><use href="#i-play"/></svg>Lecture';
   });
+  $('#pz-scope').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; PZ.upScope = b.dataset.v; $('#pz-scope').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
   $('#pz-upload').addEventListener('click', () => { if (!pzItem()) return; $('#pz-file').value = ''; $('#pz-file').click(); });
   $('#pz-file').addEventListener('change', async e => {
     const files = [...(e.target.files || [])]; e.target.value = ''; if (!files.length) return;
@@ -867,6 +874,17 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
       }
       const list = Object.keys(poses).sort(), imgs = Object.entries(sprites).flatMap(([pk, o]) => Object.keys(o).map(k => (pk !== nm ? pk.replace(nm, '') + ' ' : '') + k)).sort();
       if (!list.length && !imgs.length) { toast('Rien de nouveau pour ' + nm + ' : poses et images identiques à celles en ligne', true); return; }
+      { /* v1.0.1212 : portée de l'upload — cette frame, toute la pose (action) affichée, ou tout le personnage */
+        const sc = PZ.upScope, A = pzAct(), it0 = pzItem(), stt = A ? A.s.split('#')[0] : '';
+        if (sc !== 'all' && A && it0) {
+          const P = new Set(sc === 'frame' ? [it0.p] : A.q.map(q => q.p));
+          for (const pn of Object.keys(poses)) if (!P.has(pn)) delete poses[pn];
+          for (const pk of Object.keys(sprites)) { for (const key of Object.keys(sprites[pk])) { const [pn, s2] = key.split('|'); if (!P.has(pn) || (s2 && s2 !== stt)) delete sprites[pk][key]; } if (!Object.keys(sprites[pk]).length) delete sprites[pk]; }
+        }
+      }
+      const list2 = Object.keys(poses).sort(), imgs2 = Object.entries(sprites).flatMap(([pk, o]) => Object.keys(o).map(k => (pk !== nm ? pk.replace(nm, '') + ' ' : '') + k)).sort();
+      if (!list2.length && !imgs2.length) { toast(PZ.upScope === 'frame' ? 'Rien de nouveau pour cette frame dans ce fichier' : 'Rien de nouveau pour cette pose dans ce fichier', true); return; }
+      list.length = 0; list.push(...list2); imgs.length = 0; imgs.push(...imgs2);
       PZ.staged = { nm, poses, sprites };
       const it = pzItem(), here = it && (poses[it.p] || pzStS(it.p, pzAct().s.split('#')[0]));
       if (!here) { const acts = pzActs(); outer: for (const a of acts) for (let k = 0; k < a.q.length; k++) if (poses[a.q[k].p] || pzStS(a.q[k].p, a.s.split('#')[0])) { PZ.act = a.s; PZ.pi = k; break outer; } }
