@@ -285,7 +285,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     <section id="view-poses" class="hidden">
       <div class="top">
         <div><button class="button button-ghost icon-btn burger" type="button" data-burger aria-label="Menu"><svg class="ico"><use href="#i-menu"/></svg></button>
-          <p class="eyebrow">Poses des combattants · poses-custom.js</p><h2>Poses Editor</h2><p class="lede">Modifie les poses en local avec <b>pose-editor.html</b>, puis choisis ici le personnage, <b>Upload new poses</b> (ton fichier poses-custom.js) : toutes les poses modifiées de ce personnage sont chargées en une fois (point orange). Regarde-les, puis <b>Validate</b> : elles deviennent toutes les originales en ligne.</p></div>
+          <p class="eyebrow">Poses des combattants · poses-custom.js</p><h2>Poses Editor</h2><p class="lede">Modifie les poses en local avec <b>pose-editor.html</b>, puis choisis ici le personnage, <b>Upload new poses / images</b> (ton fichier poses-custom.js et/ou sprites-custom.js pour les images Piskel) : toutes les poses et images modifiées de ce personnage sont chargées en une fois (point orange). Regarde-les, puis <b>Validate</b> : elles deviennent toutes les originales en ligne.</p></div>
       </div>
       <div class="content">
         <div class="pz">
@@ -300,11 +300,11 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
             <div class="pz-bar">
               <button class="button button-ghost" id="pz-play" type="button"><svg class="ico"><use href="#i-play"/></svg>Lecture</button>
               <span class="pz-sp"></span>
-              <button class="button button-primary" id="pz-upload" type="button"><svg class="ico"><use href="#i-upload"/></svg>Upload new poses</button>
+              <button class="button button-primary" id="pz-upload" type="button"><svg class="ico"><use href="#i-upload"/></svg>Upload new poses / images</button>
               <button class="button button-ghost hidden" id="pz-cancel" type="button"><svg class="ico"><use href="#i-x"/></svg>Cancel</button>
               <button class="button button-primary hidden" id="pz-validate" type="button"><svg class="ico"><use href="#i-check"/></svg>Validate</button>
             </div>
-            <input type="file" id="pz-file" accept=".js" hidden>
+            <input type="file" id="pz-file" accept=".js" multiple hidden>
             <p class="answers-note" id="pz-note"></p>
           </div>
         </div>
@@ -758,6 +758,16 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
   const pzItem = () => { const a = pzAct(); return a && a.q[Math.min(PZ.pi, a.q.length - 1)]; };
   const pzLive = (nm, pn) => (PZ.live && ((PZ.live[nm] && PZ.live[nm][pn]) || (PZ.live.tous && PZ.live.tous[pn]))) || null;
   const pzMod = (nm, pn) => !!pzLive(nm, pn);
+  /* v1.0.1212 : images Piskel (sprites-custom.js). PZ.liveS = images en ligne ; staged.sprites[clé perso][« pose|action » ou « pose »] = image (null = supprimée) */
+  const pzPK = () => { const d = PZ.N.fighterDef(PZ.ci, false); return d.patchFrom || (d.skin3 ? d.name + '#3' : d.name); };
+  const pzStS = (pn, stt) => { const S = PZ.staged && PZ.staged.nm === pzName() && PZ.staged.sprites && PZ.staged.sprites[pzPK()]; if (!S) return null; const k = (pn + '|' + stt) in S ? pn + '|' + stt : pn in S ? pn : null; return k ? { k, e: S[k] } : null; };
+  function pzSprites(extra) {   // applique au moteur les images en ligne (+ images chargées non validées)
+    if (!PZ.N) return; const m = JSON.parse(JSON.stringify(PZ.liveS || {}));
+    if (extra) for (const pk in extra) for (const key in extra[pk]) { if (extra[pk][key]) (m[pk] = m[pk] || {})[key] = extra[pk][key]; else if (m[pk]) delete m[pk][key]; }
+    PZ.N.setSprites(m);
+  }
+  const pzTestGetS = () => { try { return JSON.parse(localStorage.getItem('nsf_pz_test_s') || '{}') || {}; } catch (e) { return {}; } };
+  function pzTestMergeS(live) { const o = pzTestGetS(); for (const pk in o) for (const key in o[pk]) { if (o[pk][key]) (live[pk] = live[pk] || {})[key] = o[pk][key]; else if (live[pk]) delete live[pk][key]; } return live; }
   const pzSt = (nm, pn) => (PZ.staged && PZ.staged.nm === nm && PZ.staged.poses[pn]) || null;   // nouvelle pose chargée (non validée)
   const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
   function poseInit() {
@@ -768,23 +778,23 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
       if (!PZ.N) { $('#pz-acts').innerHTML = '<div class="loading">Le moteur du jeu (main.js) ne s\'est pas chargé.</div>'; return; }
       $('#pz-char').innerHTML = pzNames().map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
       PZ.act = (pzActs().find(a => a.s === 'idle') || pzActs()[0] || {}).s;
-      pzRender(); pzReady.splice(0).forEach(fn => fn());
+      pzSprites(); pzRender(); pzReady.splice(0).forEach(fn => fn());
     });
     document.body.appendChild(ifr);
-    poseCall('get').then(r => { PZ.live = PZ_TEST ? pzTestMerge(r.poses || {}) : (r.poses || {}); pzNote(pzTestBanner()); pzRender(); }).catch(e => { PZ.live = {}; pzNote('<span style="color:var(--danger)">' + esc(e.message) + '</span>'); pzRender(); });
+    poseCall('get').then(r => { PZ.live = PZ_TEST ? pzTestMerge(r.poses || {}) : (r.poses || {}); PZ.liveS = PZ_TEST ? pzTestMergeS(r.sprites || {}) : (r.sprites || {}); pzSprites(); pzNote(pzTestBanner()); pzRender(); }).catch(e => { PZ.live = {}; pzNote('<span style="color:var(--danger)">' + esc(e.message) + '</span>'); pzRender(); });
   }
   function pzNote(h) { const b = pzTestBanner(); $('#pz-note').innerHTML = (h || '') + (b && h && h !== b ? '<br>' + b : ''); }
   $('#pz-note').addEventListener('click', e => {
     if (!e.target.closest('#pz-test-reset')) return; e.preventDefault();
-    pzTestSet({}); PZ.staged = null; PZ.live = null; pzNote('Tests effacés. Rechargement des poses en ligne…'); pzRender();
-    poseCall('get').then(r => { PZ.live = r.poses || {}; pzNote(pzTestBanner()); pzRender(); }).catch(err => { PZ.live = {}; pzNote('<span style="color:var(--danger)">' + esc(err.message) + '</span>'); pzRender(); });
+    pzTestSet({}); try { localStorage.removeItem('nsf_pz_test_s'); } catch (e) {} PZ.staged = null; PZ.live = null; pzNote('Tests effacés. Rechargement des poses en ligne…'); pzRender();
+    poseCall('get').then(r => { PZ.live = r.poses || {}; PZ.liveS = r.sprites || {}; pzSprites(); pzNote(pzTestBanner()); pzRender(); }).catch(err => { PZ.live = {}; pzNote('<span style="color:var(--danger)">' + esc(err.message) + '</span>'); pzRender(); });
   });
   function pzDraw() {
     const N = PZ.N, W2 = PZ.W, it = pzItem(), cv = $('#pz-canvas'); if (!N || !it) return;
     cv.width = N.SPR.width * PZ_Z; cv.height = N.SPR.height * PZ_Z;
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
     g.fillStyle = '#2c2838'; g.fillRect(0, N.OY * PZ_Z, cv.width, 1);
-    const nm = pzName(), a = pzAct(), st = pzSt(nm, it.p);
+    const nm = pzName(), a = pzAct(), st = pzSt(nm, it.p), stS = pzStS(it.p, a.s.split('#')[0]);
     const draw = (poses, alpha) => {
       W2.NSF_POSES = poses;
       const d = N.fighterDef(PZ.ci, false), f = N.makeFighter(d, 0, 0, 1, false);
@@ -793,21 +803,22 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
       g.globalAlpha = alpha; g.drawImage(N.SPR, 0, 0, cv.width, cv.height); g.globalAlpha = 1;
     };
     const live = JSON.parse(JSON.stringify(PZ.live || {}));
-    if (st) {   // nouvelle pose : l'originale en transparence derrière
-      draw(live, .28);
-      const nw = JSON.parse(JSON.stringify(live)); (nw[nm] = nw[nm] || {})[it.p] = st; draw(nw, 1);
+    if (st || stS) {   // nouvelle pose / image : l'originale en transparence derrière
+      pzSprites(); draw(live, .28);
+      const nw = JSON.parse(JSON.stringify(live)); if (st) (nw[nm] = nw[nm] || {})[it.p] = st;
+      if (stS) pzSprites(PZ.staged.sprites); draw(nw, 1); pzSprites();
     } else draw(live, 1);
-    const tag = $('#pz-tag'); tag.classList.toggle('new', !!st);
-    tag.textContent = st ? 'Nouvelle pose (non validée) · ' + it.p : (pzMod(nm, it.p) ? 'Originale en ligne (modifiée) · ' : 'Originale du jeu · ') + it.p;
+    const tag = $('#pz-tag'); tag.classList.toggle('new', !!(st || stS));
+    tag.textContent = stS ? (stS.e ? 'Nouvelle image Piskel (non validée) · ' : 'Image Piskel supprimée (non validée) · ') + stS.k.replace('|', ' › ') : st ? 'Nouvelle pose (non validée) · ' + it.p : (pzMod(nm, it.p) ? 'Originale en ligne (modifiée) · ' : 'Originale du jeu · ') + it.p;
   }
   function pzRender() {
     if (!PZ.N) return;
     const nm = pzName(), q = ($('#pz-search').value || '').trim().toLowerCase();
     $('#pz-char').value = PZ.ci;
     const acts = pzActs().filter(a => !q || a.s.toLowerCase().includes(q));
-    $('#pz-acts').innerHTML = acts.map(a => `<div class="pz-act ${a.s === PZ.act ? 'on' : ''}" data-a="${esc(a.s)}"><span>${esc(a.s.replace('#', ' · '))}</span>${a.q.some(it => pzSt(nm, it.p)) ? '<span class="pz-dot new" title="Nouvelle pose chargée (non validée)"></span>' : a.q.some(it => pzMod(nm, it.p)) ? '<span class="pz-dot" title="Pose modifiée en ligne"></span>' : `<small>${a.q.length}</small>`}</div>`).join('') || '<div class="loading">Aucune action</div>';
+    $('#pz-acts').innerHTML = acts.map(a => `<div class="pz-act ${a.s === PZ.act ? 'on' : ''}" data-a="${esc(a.s)}"><span>${esc(a.s.replace('#', ' · '))}</span>${a.q.some(it => pzSt(nm, it.p) || pzStS(it.p, a.s.split('#')[0])) ? '<span class="pz-dot new" title="Nouvelle pose chargée (non validée)"></span>' : a.q.some(it => pzMod(nm, it.p)) ? '<span class="pz-dot" title="Pose modifiée en ligne"></span>' : `<small>${a.q.length}</small>`}</div>`).join('') || '<div class="loading">Aucune action</div>';
     const a = pzAct();
-    $('#pz-chips').innerHTML = a ? a.q.map((it, i) => `<span class="pz-chip ${i === PZ.pi ? 'on' : ''}" data-i="${i}">${pzSt(nm, it.p) ? '<span class="pz-dot new"></span>' : pzMod(nm, it.p) ? '<span class="pz-dot"></span>' : ''}${esc(it.p)}</span>`).join('') : '';
+    $('#pz-chips').innerHTML = a ? a.q.map((it, i) => `<span class="pz-chip ${i === PZ.pi ? 'on' : ''}" data-i="${i}">${pzSt(nm, it.p) || pzStS(it.p, a.s.split('#')[0]) ? '<span class="pz-dot new"></span>' : pzMod(nm, it.p) ? '<span class="pz-dot"></span>' : ''}${esc(it.p)}</span>`).join('') : '';
     const st = !!(PZ.staged && PZ.staged.nm === nm);   // Validate / Cancel : pour tout le personnage
     $('#pz-validate').classList.toggle('hidden', !st); $('#pz-cancel').classList.toggle('hidden', !st);
     $('#pz-upload').disabled = PZ.busy || !PZ.live; $('#pz-validate').disabled = PZ.busy;
@@ -825,47 +836,67 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
   });
   $('#pz-upload').addEventListener('click', () => { if (!pzItem()) return; $('#pz-file').value = ''; $('#pz-file').click(); });
   $('#pz-file').addEventListener('change', async e => {
-    const file = e.target.files && e.target.files[0]; if (!file) return;
-    if (file.name !== 'poses-custom.js') { toast('Seul le fichier poses-custom.js est accepté (fichier choisi : ' + file.name + ')', true); e.target.value = ''; return; }
-    if (file.size > 2e6) { toast('poses-custom.js trop lourd (plus de 2 Mo) : ce n\'est pas le bon fichier', true); e.target.value = ''; return; }
-    const nm = pzName();
+    const files = [...(e.target.files || [])]; e.target.value = ''; if (!files.length) return;
+    const OK = ['poses-custom.js', 'sprites-custom.js'], bad = files.find(f => !OK.includes(f.name)) || null;
+    if (bad) { toast('Seuls poses-custom.js et sprites-custom.js sont acceptés (fichier choisi : ' + bad.name + ')', true); return; }
+    if (files.some(f => f.size > 8e6)) { toast('Fichier trop lourd (plus de 8 Mo) : ce n\'est pas le bon fichier', true); return; }
+    const nm = pzName(), poses = {}, sprites = {}, names = [];
     try {
-      const t = await file.text(), i = t.indexOf('window.NSF_POSES ='); if (i < 0) throw new Error('Ce fichier n\'est pas un poses-custom.js.');
-      const up = JSON.parse(t.slice(i + 18).trim().replace(/;\s*$/, ''));
-      const mine = up[nm] || {}, poses = {};   // v1.0.1211 : un seul upload = toutes les poses modifiées de CE personnage
-      for (const [pn, arr] of Object.entries(mine)) {
-        if (!/^[A-Za-z0-9_]{1,24}$/.test(pn) || !Array.isArray(arr) || arr.length !== 22 || !arr.every(x => typeof x === 'number' && isFinite(x))) continue;
-        const ov = PZ.N.fighterDef(PZ.ci, false).poseOv, cur = pzLive(nm, pn) || (ov && ov[pn]) || PZ.N.POSES[pn] || [];
-        if (!same(arr, cur)) poses[pn] = arr.slice();
+      for (const file of files) {
+        const t = await file.text(); names.push(file.name);
+        if (file.name === 'poses-custom.js') {
+          const i = t.indexOf('window.NSF_POSES ='); if (i < 0) throw new Error('Ce fichier n\'est pas un poses-custom.js.');
+          const up = JSON.parse(t.slice(i + 18).trim().replace(/;\s*$/, '')), mine = up[nm] || {};   // v1.0.1211 : un seul upload = toutes les poses modifiées de CE personnage
+          for (const [pn, arr] of Object.entries(mine)) {
+            if (!/^[A-Za-z0-9_]{1,24}$/.test(pn) || !Array.isArray(arr) || arr.length !== 22 || !arr.every(x => typeof x === 'number' && isFinite(x))) continue;
+            const ov = PZ.N.fighterDef(PZ.ci, false).poseOv, cur = pzLive(nm, pn) || (ov && ov[pn]) || PZ.N.POSES[pn] || [];
+            if (!same(arr, cur)) poses[pn] = arr.slice();
+          }
+        } else {   // v1.0.1212 : images Piskel de CE personnage (clés « NOM » et « NOM#3 » pour le skin 3) ; image absente du fichier mais en ligne = supprimée
+          const i = t.indexOf('window.NSF_SPRITES ='); if (i < 0) throw new Error('Ce fichier n\'est pas un sprites-custom.js.');
+          const up = JSON.parse(t.slice(i + 20).trim().replace(/;\s*$/, '')), L = PZ.liveS || {};
+          const pks = new Set([...Object.keys(up), ...Object.keys(L)].filter(k => k === nm || k.startsWith(nm + '#')));
+          for (const pk of pks) {
+            const U = up[pk] || {}, V = L[pk] || {};
+            for (const key of new Set([...Object.keys(U), ...Object.keys(V)])) {
+              const a = U[key] || null, b = V[key] || null;
+              if (JSON.stringify(a) !== JSON.stringify(b)) (sprites[pk] = sprites[pk] || {})[key] = a;
+            }
+          }
+        }
       }
-      const list = Object.keys(poses).sort();
-      if (!list.length) { toast(Object.keys(mine).length ? 'Les poses de ' + nm + ' dans ce fichier sont identiques aux originales en ligne' : 'Aucune pose modifiée pour ' + nm + ' dans ce fichier', true); return; }
-      PZ.staged = { nm, poses };
-      const it = pzItem(); if (!it || !poses[it.p]) {   // on se place sur la première nouvelle pose
-        const acts = pzActs(); outer: for (const a of acts) for (let k = 0; k < a.q.length; k++) if (poses[a.q[k].p]) { PZ.act = a.s; PZ.pi = k; break outer; }
-      }
+      const list = Object.keys(poses).sort(), imgs = Object.entries(sprites).flatMap(([pk, o]) => Object.keys(o).map(k => (pk !== nm ? pk.replace(nm, '') + ' ' : '') + k)).sort();
+      if (!list.length && !imgs.length) { toast('Rien de nouveau pour ' + nm + ' : poses et images identiques à celles en ligne', true); return; }
+      PZ.staged = { nm, poses, sprites };
+      const it = pzItem(), here = it && (poses[it.p] || pzStS(it.p, pzAct().s.split('#')[0]));
+      if (!here) { const acts = pzActs(); outer: for (const a of acts) for (let k = 0; k < a.q.length; k++) if (poses[a.q[k].p] || pzStS(a.q[k].p, a.s.split('#')[0])) { PZ.act = a.s; PZ.pi = k; break outer; } }
       const known = new Set(pzActs().flatMap(a => a.q.map(q => q.p))), hidden = list.filter(pn => !known.has(pn));
-      pzNote(list.length + ' nouvelle(s) pose(s) pour <b>' + esc(nm) + '</b> chargée(s) depuis <b>' + esc(file.name) + '</b> : ' + list.map(esc).join(', ') + ' (point orange). L\'originale est en transparence derrière. <b>Validate</b> les met toutes en ligne, <b>Cancel</b> les annule toutes.' + (hidden.length ? '<br>Pas dans la liste des actions (publiées quand même) : ' + hidden.map(esc).join(', ') : ''));
+      pzNote('Chargé pour <b>' + esc(nm) + '</b> depuis <b>' + names.map(esc).join('</b> + <b>') + '</b> : ' + (list.length ? list.length + ' pose(s) : ' + list.map(esc).join(', ') : '') + (list.length && imgs.length ? ' ; ' : '') + (imgs.length ? imgs.length + ' image(s) Piskel : ' + imgs.map(k => esc(k.replace('|', ' › '))).join(', ') : '') + ' (point orange). L\'originale est en transparence derrière. <b>Validate</b> met tout en ligne, <b>Cancel</b> annule tout.' + (hidden.length ? '<br>Pas dans la liste des actions (publiées quand même) : ' + hidden.map(esc).join(', ') : ''));
       pzRender();
     } catch (err) { toast('Fichier illisible : ' + (err.message || err), true); }
   });
   $('#pz-cancel').addEventListener('click', () => { PZ.staged = null; pzNote('Nouvelles poses annulées : les originales sont conservées.'); pzRender(); });
   $('#pz-validate').addEventListener('click', async () => {
     const st = PZ.staged; if (!st || PZ.busy) return;
-    const list = Object.keys(st.poses).sort(), lab = esc(st.nm) + ' › ' + list.map(esc).join(', ');
+    const list = Object.keys(st.poses).sort(), imgs = Object.entries(st.sprites || {}).flatMap(([pk, o]) => Object.keys(o).map(k => 'image ' + (pk !== st.nm ? pk.slice(st.nm.length) + ' ' : '') + k)).sort();
+    const all = [...list, ...imgs], lab = esc(st.nm) + ' › ' + all.map(x => esc(x.replace('|', ' › '))).join(', ');
     PZ.busy = true; pzRender(); pzNote(PZ_TEST ? 'Validation (test local)…' : 'Publication…');
     try {
-      const nw = JSON.parse(JSON.stringify(PZ.live || {})); nw[st.nm] = Object.assign(nw[st.nm] || {}, st.poses);
+      const nw = JSON.parse(JSON.stringify(PZ.live || {})); if (list.length) nw[st.nm] = Object.assign(nw[st.nm] || {}, st.poses);
+      const nwS = JSON.parse(JSON.stringify(PZ.liveS || {}));
+      for (const pk in st.sprites || {}) for (const key in st.sprites[pk]) { const v = st.sprites[pk][key]; if (v) (nwS[pk] = nwS[pk] || {})[key] = v; else if (nwS[pk]) { delete nwS[pk][key]; if (!Object.keys(nwS[pk]).length) delete nwS[pk]; } }
       if (PZ_TEST) {   // test local : rien n'est envoyé à GitHub
-        const o = pzTestGet(); o[st.nm] = Object.assign(o[st.nm] || {}, st.poses); pzTestSet(o);
-        PZ.live = nw; PZ.staged = null;
-        pzNote(list.length + ' pose(s) validée(s) <b>en test local</b> : ' + lab + '. Ce sont les nouvelles originales dans ce navigateur. Rien n\'a été publié en ligne.');
-        toast('Poses validées (test local)'); PZ.busy = false; pzRender(); return;
+        if (list.length) { const o = pzTestGet(); o[st.nm] = Object.assign(o[st.nm] || {}, st.poses); pzTestSet(o); }
+        if (imgs.length) { const o = pzTestGetS(); for (const pk in st.sprites) o[pk] = Object.assign(o[pk] || {}, st.sprites[pk]); try { localStorage.setItem('nsf_pz_test_s', JSON.stringify(o)); } catch (e) {} }
+        PZ.live = nw; PZ.liveS = nwS; PZ.staged = null; pzSprites();
+        pzNote(all.length + ' changement(s) validé(s) <b>en test local</b> : ' + lab + '. Ce sont les nouvelles originales dans ce navigateur. Rien n\'a été publié en ligne.');
+        toast('Validé (test local)'); PZ.busy = false; pzRender(); return;
       }
-      const r = await poseCall('save', { poses: nw, summary: st.nm + ' › ' + list.join(', ') });
-      PZ.live = nw; PZ.staged = null;
-      pzNote(list.length + ' pose(s) validée(s) : ' + lab + '. Ce sont les nouvelles originales. Le jeu en ligne est à jour d\'ici 1 à 2 minutes.' + (r.commit_url ? ' <a href="' + esc(r.commit_url) + '" target="_blank" rel="noopener">Voir sur GitHub</a>' : ''));
-      toast('Poses validées');
+      const body = { summary: st.nm + ' › ' + all.join(', ') }; if (list.length) body.poses = nw; if (imgs.length) body.sprites = nwS;
+      const r = await poseCall('save', body);
+      PZ.live = nw; PZ.liveS = nwS; PZ.staged = null; pzSprites(); PH.started = false;
+      pzNote(all.length + ' changement(s) validé(s) : ' + lab + '. Ce sont les nouvelles originales. Le jeu en ligne est à jour d\'ici 1 à 2 minutes.' + (r.commit_url ? ' <a href="' + esc(r.commit_url) + '" target="_blank" rel="noopener">Voir sur GitHub</a>' : ''));
+      toast('Validé');
     } catch (err) { pzNote('<span style="color:var(--danger)">' + esc(err.message || err) + '</span>'); toast('Publication refusée', true); }
     PZ.busy = false; pzRender();
   });
@@ -878,7 +909,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
   function phInit() {
     poseInit();
     if (PZ_TEST) $('#ph-note').innerHTML = '<b style="color:var(--danger)">MODE TEST LOCAL</b> : les validations en test local ne sont pas publiées, elles ne sont donc pas dans cet historique.';
-    if (PH.started) { phRender(); return; } PH.started = true;
+    if (PH.started && PH.rows) { phRender(); return; } PH.started = true;
     poseCall('history').then(r => { PH.rows = r.rows || []; phRender(); }).catch(e => { $('#ph-list').innerHTML = '<div class="loading" style="color:var(--danger)">' + esc(e.message) + '</div>'; });
   }
   function phSum(s) {   // poses validées d'après le résumé (« GRANY-T › idle0, idle1 » ou « Grog › idle1, Grog › idle0 »)
@@ -887,9 +918,16 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     return S;
   }
   function phEntries() {
-    const out = []; let prev = {};
+    const out = []; let prev = {}, prevS = {};
     for (const r of PH.rows) {
-      const cur = r.poses || {}, items = [], sum = phSum(r.summary);
+      const cur = r.poses || {}, items = [], sum = phSum(r.summary), curS = r.sprites != null ? r.sprites : prevS;   // sprites null = images inchangées
+      for (const pk of new Set([...Object.keys(prevS), ...Object.keys(curS)])) {   // v1.0.1212 : images Piskel
+        const A = prevS[pk] || {}, B = curS[pk] || {}, base = pk.split('#')[0];
+        for (const key of new Set([...Object.keys(A), ...Object.keys(B)])) {
+          const a = A[key] || null, b = B[key] || null, lab = 'image ' + (pk !== base ? pk.slice(base.length) + ' ' : '') + key;
+          if (JSON.stringify(a) !== JSON.stringify(b)) items.push({ nm: base, pk, pn: key, img: true, before: a, after: b, ext: !sum.has(base.toUpperCase() + '|' + lab) });
+        }
+      }
       for (const nm of new Set([...Object.keys(prev), ...Object.keys(cur)])) {
         const A = prev[nm] || {}, B = cur[nm] || {};
         for (const pn of new Set([...Object.keys(A), ...Object.keys(B)])) {
@@ -898,7 +936,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
         }
       }
       items.sort((x, y) => x.ext - y.ext || x.nm.localeCompare(y.nm) || x.pn.localeCompare(y.pn, undefined, { numeric: true }));
-      out.push({ r, items }); prev = cur;
+      out.push({ r, items }); prev = cur; prevS = curS;
     }
     return out.reverse();
   }
@@ -923,6 +961,12 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     const c = document.createElement('canvas'); c.width = N.SPR.width * 2; c.height = N.SPR.height * 2;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(N.SPR, 0, 0, c.width, c.height); return c;
   }
+  function phImg(e) {   // image Piskel (vue droite, sinon gauche) dessinée telle quelle
+    const pt = e && !e.off && (e.R || e.L); if (!pt || !PZ.N) return null;
+    const c = document.createElement('canvas'); c.width = PZ.N.SPR.width; c.height = PZ.N.SPR.height; const g = c.getContext('2d');
+    for (const s of pt.c.split(';')) { const [x, y, i] = s.split(',').map(Number); if (!pt.p[i]) continue; g.fillStyle = pt.p[i]; g.fillRect(x, y, 1, 1); }
+    return c;
+  }
   function phRender() {
     const L = $('#ph-list'); if (!PH.rows) return;
     if (!PZ.N) { L.innerHTML = '<div class="loading">Chargement du moteur du jeu…</div>'; if (!pzReady.includes(phRender)) pzReady.push(phRender); return; }
@@ -936,14 +980,14 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
       const box = document.createElement('div'); box.className = 'ph-entry';
       const dt = new Date(e.r.created_at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
       const own = e.items.filter(i => !i.ext), chars = [...new Set((own.length ? own : e.items).map(i => phNice(i.nm)))].join(', '), nExt = e.items.length - own.length;
-      box.innerHTML = `<div class="ph-head"><b>${esc(dt)}</b><span>${esc(chars)} · ${own.length} pose${own.length > 1 ? 's' : ''} validée${own.length > 1 ? 's' : ''}${nExt ? ' (+ ' + nExt + ' hors Poses Editor)' : ''}</span><small>publication n° ${esc(String(e.r.id))}</small>${e.r.commit_url ? `<a href="${esc(e.r.commit_url)}" target="_blank" rel="noopener">Voir sur GitHub</a>` : ''}</div>`;
+      box.innerHTML = `<div class="ph-head"><b>${esc(dt)}</b><span>${esc(chars)} · ${own.length} changement${own.length > 1 ? 's' : ''} validé${own.length > 1 ? 's' : ''}${nExt ? ' (+ ' + nExt + ' hors Poses Editor)' : ''}</span><small>publication n° ${esc(String(e.r.id))}</small>${e.r.commit_url ? `<a href="${esc(e.r.commit_url)}" target="_blank" rel="noopener">Voir sur GitHub</a>` : ''}</div>`;
       for (const it of e.items) {
         const row = document.createElement('div'); row.className = 'ph-item';
-        const st = it.ext ? ['ext', 'Hors Poses Editor'] : !it.before ? ['first', '1re modification'] : !it.after ? ['reset', 'Remise à l\'original'] : ['', 'Modifiée'];
-        const acts = phActs(it.nm, it.pn);
-        row.innerHTML = `<div class="ph-meta"><div><span class="nm">${esc(phNice(it.nm))}</span><code>${esc(it.pn)}</code><span class="ph-st ${st[0]}">${st[1]}</span></div><div class="acts">${acts.length ? 'Utilisée par : ' + acts.map(esc).join(', ') : 'Pose absente de la liste des actions'}</div>${it.ext ? '<div class="acts">Changée dans le poses-custom.js en ligne avant cette publication, sans passer par un Validate (fichier envoyé directement sur GitHub).</div>' : ''}</div><div class="ph-thumbs"></div>`;
+        const st = it.ext ? ['ext', 'Hors Poses Editor'] : it.img ? (!it.after ? ['reset', 'Image supprimée'] : it.after.off ? ['reset', 'Retouche du jeu désactivée'] : !it.before ? ['first', 'Nouvelle image Piskel'] : ['', 'Image modifiée']) : !it.before ? ['first', '1re modification'] : !it.after ? ['reset', 'Remise à l\'original'] : ['', 'Modifiée'];
+        const acts = it.img ? (it.pn.includes('|') ? [it.pn.split('|')[1]] : phActs(it.nm, it.pn)) : phActs(it.nm, it.pn);
+        row.innerHTML = `<div class="ph-meta"><div><span class="nm">${esc(phNice(it.nm))}${it.pk && it.pk !== it.nm ? ' (skin 3)' : ''}</span><code>${esc(it.img ? 'image ' + it.pn.replace('|', ' › ') : it.pn)}</code><span class="ph-st ${st[0]}">${st[1]}</span></div><div class="acts">${acts.length ? 'Utilisée par : ' + acts.map(esc).join(', ') : 'Pose absente de la liste des actions'}</div>${it.ext ? '<div class="acts">Changée dans le ' + (it.img ? 'sprites' : 'poses') + '-custom.js en ligne avant cette publication, sans passer par un Validate (fichier envoyé directement sur GitHub).</div>' : ''}</div><div class="ph-thumbs"></div>`;
         const th = row.querySelector('.ph-thumbs');
-        { const P = [['Avant', it.before], ['Après', it.after]], cs = cropPair(P.map(([, arr]) => phThumb(it.nm, it.pn, arr))); P.forEach(([lab, arr], k) => { const w = document.createElement('div'); w.className = 'ph-th'; if (cs[k]) w.appendChild(cs[k]); w.appendChild(document.createTextNode(lab + (arr ? '' : ' (origine)'))); th.appendChild(w); }); }
+        { const P = [['Avant', it.before], ['Après', it.after]], cs = cropPair(P.map(([, arr]) => it.img ? phImg(arr) : phThumb(it.nm, it.pn, arr))); P.forEach(([lab, arr], k) => { const w = document.createElement('div'); w.className = 'ph-th'; if (cs[k]) w.appendChild(cs[k]); w.appendChild(document.createTextNode(lab + (arr && !arr.off ? '' : it.img ? ' (dessin du jeu)' : ' (origine)'))); th.appendChild(w); }); }
 
         box.appendChild(row);
       }
