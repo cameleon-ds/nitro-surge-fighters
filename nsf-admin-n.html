@@ -308,7 +308,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="pose-meta.js?v=1"></script>
+<script src="pose-meta.js?v=3"></script>
 <script>
 (() => {
   'use strict';
@@ -805,7 +805,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
       const mine = up[nm] || {}, poses = {};   // v1.0.1211 : un seul upload = toutes les poses modifiées de CE personnage
       for (const [pn, arr] of Object.entries(mine)) {
         if (!/^[A-Za-z0-9_]{1,24}$/.test(pn) || !Array.isArray(arr) || arr.length !== 22 || !arr.every(x => typeof x === 'number' && isFinite(x))) continue;
-        const cur = pzLive(nm, pn) || PZ.N.POSES[pn] || [];
+        const ov = PZ.N.fighterDef(PZ.ci, false).poseOv, cur = pzLive(nm, pn) || (ov && ov[pn]) || PZ.N.POSES[pn] || [];
         if (!same(arr, cur)) poses[pn] = arr.slice();
       }
       const list = Object.keys(poses).sort();
