@@ -55,6 +55,20 @@ body.fmt-ps .by{background-image:url(controller/CARRE-ROSE.webp?v=2)} body.fmt-p
 #fig.lose .pic{border-color:#7a2a2a;box-shadow:none}
 #fig.lose img{filter:saturate(.6)}
 @keyframes pop{0%{transform:scale(2.4);opacity:0}100%{transform:scale(1);opacity:1}}
+/* v1.0.1214 : choix de l'affichage des boutons, au lancement (après le scan) */
+#fmt{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(10px,2.4vh);background:rgba(6,4,12,.94);color:#fff;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font-size:10px}
+#fmt[hidden]{display:none}
+#fmt h1{margin:0;font-size:12px;font-weight:normal;letter-spacing:1px}
+#fmt .row{display:flex;align-items:center;gap:min(18px,3vw)}
+#fmt .pad{width:min(58vw,calc(var(--h)*1.1),460px);aspect-ratio:600/270;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#fmt .pad img{width:100%;height:auto;image-rendering:pixelated;margin-top:-1%}
+#fmt .ar{width:52px;height:52px;border-radius:50%;border:2px solid rgba(120,239,54,.8);color:#78ef36;display:flex;align-items:center;justify-content:center;background:rgba(120,239,54,.08)}
+#fmt .ar.on{transform:scale(.9);background:rgba(120,239,54,.25)}
+#fmt .nm{color:#78ef36;font-size:12px}
+#fmt .leg{font-size:7px;opacity:.6;font-family:Arial,sans-serif;letter-spacing:1px}
+#fmt .dots{display:flex;gap:6px}#fmt .dots i{width:7px;height:7px;background:#4a4a52}#fmt .dots i.on{background:#78ef36}
+#fmt .ok{padding:12px 26px;border-radius:14px;border:3px solid #78ef36;color:#101114;background:#78ef36;font-size:11px;box-shadow:0 0 18px rgba(120,239,54,.45)}
+#fmt .ok.on{transform:scale(.94)}
 #connect{position:absolute;left:50%;top:calc(var(--h)*.42);transform:translate(-50%,-50%);z-index:5;display:none;gap:14px;white-space:nowrap}
 #connect .cb{display:inline-block;padding:13px 16px;border-radius:14px;border:3px solid;background:rgba(14,8,22,.85);font-size:10px;line-height:1.7;text-align:center;animation:glow 1.6s ease-in-out infinite}
 #connect .cb small{display:block;font-size:7px;opacity:.8}
@@ -74,6 +88,12 @@ body.fmt-ps .by{background-image:url(controller/CARRE-ROSE.webp?v=2)} body.fmt-p
 #scanBtn{position:absolute;left:50%;top:calc(var(--h)*.42 + 60px);transform:translateX(-50%);z-index:5;display:none;font-size:8px;color:rgba(255,255,255,.85);padding:7px 12px;border:2px solid rgba(255,255,255,.35);border-radius:12px;background:rgba(0,0,0,.4);white-space:nowrap}
 #inst{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));z-index:4;display:none;align-items:center;gap:6px;padding:7px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);font-size:7px;color:rgba(255,255,255,.9)}
 #inst svg{width:14px;height:14px}
+/* v1.0.1214 : en haut à droite : CHANGE BUTTONS TYPE (gris), puis INSTALL quand il est proposé */
+#tr{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:row-reverse;align-items:center;gap:8px}
+#tr #inst{position:static}
+#chg{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.3);background:rgba(0,0,0,.45);font-size:7px;color:rgba(255,255,255,.6);white-space:nowrap}
+#chg svg{width:14px;height:14px}
+#chg.on{transform:scale(.94);background:rgba(255,255,255,.15)}
 #help{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.8)}
 #help div{background:#0e0816;border-radius:10px;padding:18px 22px;max-width:80%;text-align:center;font-size:8px;line-height:2;color:#fff}
 #help b{color:#ffd23a;font-weight:normal;display:block;margin-bottom:8px}
@@ -100,6 +120,7 @@ body.fmt-ps .by{background-image:url(controller/CARRE-ROSE.webp?v=2)} body.fmt-p
 <div id="top"><div id="who">PLAYER 1</div><div id="st">CONNECTING...</div></div>
 <div id="fig"><div class="pic"><img alt=""></div><div class="nm"></div><div class="hp"><i></i></div><div class="res"></div></div>
 <div id="connect"><div class="cb c1" data-p="1">CONNECT<small>PLAYER 1</small></div><div class="cb c2" data-p="2">CONNECT<small>PLAYER 2</small></div></div>
+<div id="fmt"><h1>CHOOSE YOUR BUTTONS</h1><div class="row"><div class="ar" id="fmtL" aria-label="Previous"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg></div><div class="pad"><img id="fmtImg" alt="" draggable="false"></div><div class="ar" id="fmtR" aria-label="Next"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg></div></div><div class="nm" id="fmtNm"></div><div class="leg" id="fmtLeg"></div><div class="dots"><i></i><i></i><i></i></div><div class="ok" id="fmtOk">OK</div></div>
 <div id="disc" aria-label="DISCONNECT"></div>
 <div id="scan"><div class="win"><video muted playsinline></video><i class="frame"></i></div><div id="scanMsg"></div><div id="scanClose">CANCEL</div></div>
 <div id="cnote">USE SAME WI-FI</div>
@@ -112,7 +133,7 @@ body.fmt-ps .by{background-image:url(controller/CARRE-ROSE.webp?v=2)} body.fmt-p
   <div class="b ba" data-b="s" aria-label="A SPECIAL"></div>
 </div></div>
 <div id="start" data-b="start" aria-label="START"></div>
-<div id="inst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg>INSTALL</div>
+<div id="tr"><div id="chg" aria-label="CHANGE BUTTONS TYPE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="6"/><circle cx="16" cy="10" r="1.2"/><circle cx="18.5" cy="12.5" r="1.2"/><path d="M7 10v4M5 12h4"/></svg>CHANGE BUTTONS TYPE</div><div id="inst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg>INSTALL</div></div>
 <div id="help"><div><b>ADD NSF-CONTROLLER</b><span id="helpTxt"></span><br><br><span style="opacity:.5">TAP TO CLOSE</span></div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
@@ -134,7 +155,7 @@ body.fmt-ps .by{background-image:url(controller/CARRE-ROSE.webp?v=2)} body.fmt-p
   const fig = document.getElementById('fig'), figImg = fig.querySelector('img'), figNm = fig.querySelector('.nm'), figHp = fig.querySelector('.hp i'), figRes = fig.querySelector('.res');
   let lastRes = null;
   function showState(m) {
-    if (m.fmt && document.body.dataset.fmt !== m.fmt) { document.body.classList.remove('fmt-xyba', 'fmt-pksc', 'fmt-ps'); document.body.classList.add('fmt-' + m.fmt); document.body.dataset.fmt = m.fmt; try { localStorage.setItem('nsfCtlFmt', m.fmt); } catch (e) {} }   /* v1.0.1214 */
+    if (m.fmt && !window.__ctlPicked && document.body.dataset.fmt !== m.fmt) { document.body.classList.remove('fmt-xyba', 'fmt-pksc', 'fmt-ps'); document.body.classList.add('fmt-' + m.fmt); document.body.dataset.fmt = m.fmt; try { localStorage.setItem('nsfCtlFmt', m.fmt); } catch (e) {} }   /* v1.0.1214 */
     if (m.ch == null || !FACE_KEYS[m.ch]) { fig.style.display = 'none'; lastRes = null; return; }
     fig.style.display = 'flex'; fig.classList.toggle('p2', P === 2);
     const src = 'face_' + FACE_KEYS[m.ch] + '.jpg?v=' + (FACE_V[FACE_KEYS[m.ch]] || 9);
@@ -158,6 +179,20 @@ body.fmt-ps .by{background-image:url(controller/CARRE-ROSE.webp?v=2)} body.fmt-p
   }
   setInterval(() => { if (dirty || ok) { emit(); dirty = false; } }, 120);   // état régulier (au cas où un message se perd)
   const change = () => { dirty = true; emit(); };
+  /* v1.0.1214 : CHOOSE YOUR BUTTONS au lancement : X Y B A / P K S C / PlayStation ; le choix change les boutons du téléphone et est envoyé au jeu (message 'fmt') */
+  const FM = ['xyba', 'pksc', 'ps'], FMN = ['X Y B A', 'P K S C', '\u25A1 \u2715 \u25CB \u25B3'], FMI = ['pad-nsf.png?v=2', 'pad-nsf-pksc.png?v=2', 'pad-nsf-ps.png?v=2'];
+  const FML = ['Y PUNCH \u00b7 B KICK \u00b7 A SPECIAL \u00b7 X COUNTER', 'P PUNCH \u00b7 K KICK \u00b7 S SPECIAL \u00b7 C COUNTER', '\u25A1 PUNCH \u00b7 \u2715 KICK \u00b7 \u25CB SPECIAL \u00b7 \u25B3 COUNTER'];
+  let fsel = 0, fmtPicked = false; try { fsel = Math.max(0, FM.indexOf(localStorage.getItem('nsfCtlFmt'))); } catch (e) {}
+  const fmtEl = document.getElementById('fmt');
+  function fmtApply(f) { const b = document.body; b.classList.remove('fmt-xyba', 'fmt-pksc', 'fmt-ps'); b.classList.add('fmt-' + f); b.dataset.fmt = f; try { localStorage.setItem('nsfCtlFmt', f); } catch (e) {} }
+  function fmtShow() { document.getElementById('fmtImg').src = FMI[fsel]; document.getElementById('fmtNm').textContent = FMN[fsel]; document.getElementById('fmtLeg').textContent = FML[fsel]; fmtEl.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === fsel)); fmtApply(FM[fsel]); }
+  function sendFmt() { if (!ok || !fmtPicked) return; try { conn.send({ t: 'fmt', fmt: FM[fsel] }); } catch (e) {} }
+  const fmtBtn = (id, fn) => { const el = document.getElementById(id); el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.classList.add('on'); if (navigator.vibrate) navigator.vibrate(12); }); el.addEventListener('pointerup', e => { e.stopPropagation(); el.classList.remove('on'); fn(); }); el.addEventListener('pointerleave', () => el.classList.remove('on')); };
+  fmtBtn('fmtL', () => { fsel = (fsel + 2) % 3; fmtShow(); });
+  fmtBtn('fmtR', () => { fsel = (fsel + 1) % 3; fmtShow(); });
+  fmtBtn('fmtOk', () => { fmtPicked = true; window.__ctlPicked = true; fmtEl.hidden = true; fmtShow(); sendFmt(); });
+  fmtShow();
+  fmtBtn('chg', () => { fmtEl.hidden = false; fmtShow(); });   /* v1.0.1214 : rouvre le choix (le nouveau choix est renvoyé au jeu après OK) */
 
   if (typeof Peer === 'undefined') { setSt('NETWORK LIBRARY MISSING', 'bad'); }
   else {
@@ -259,7 +294,7 @@ body.fmt-ps .by{background-image:url(controller/CARRE-ROSE.webp?v=2)} body.fmt-p
       try { if (conn) conn.close(); } catch (_) {}
       const c = conn = peer.connect(host, { metadata: { p: P }, reliable: true });
       const t0 = setTimeout(() => { if (conn === c && !ok) schedule(10); }, 8000);   // pas de réponse : on réessaie
-      c.on('open', () => { clearTimeout(t0); if (conn !== c) return; ok = true; tries = 0; lastMsg = Date.now(); setSt('CONNECTED', 'ok'); emit(); });
+      c.on('open', () => { clearTimeout(t0); if (conn !== c) return; ok = true; tries = 0; lastMsg = Date.now(); setSt('CONNECTED', 'ok'); emit(); sendFmt(); });
       c.on('data', m => { lastMsg = Date.now(); if (!m) return; if (m.t === 'bye') { park(m.why || 'replaced'); return; } if (m.t === 'st') showState(m); });
       c.on('close', () => { if (conn !== c || parked) return; ok = false; setSt('RECONNECTING...', 'bad'); schedule(); });
       c.on('error', () => { if (conn !== c) return; ok = false; schedule(); });
