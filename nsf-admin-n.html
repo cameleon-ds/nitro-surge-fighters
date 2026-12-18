@@ -136,6 +136,24 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
 .pz-view canvas{image-rendering:pixelated;max-width:100%}
 .pz-tag{position:absolute;left:12px;top:12px;font:800 9px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:#ffffff1a;padding:6px 9px}
 .pz-tag.new{background:var(--surge)}
+.ph-entry{border:1px solid var(--line);margin-bottom:18px;background:#fff}
+.ph-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;padding:12px 16px;background:var(--paper);border-bottom:1px solid var(--line);font-size:13px}
+.ph-head b{font-weight:800}
+.ph-head small{color:var(--muted);font:700 11px ui-monospace,monospace}
+.ph-head a{margin-left:auto;font-size:12px;font-weight:800;color:var(--surge);text-decoration:none}
+.ph-item{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;padding:14px 16px}
+.ph-item+.ph-item{border-top:1px solid var(--line)}
+.ph-meta{font-size:12px;line-height:1.7;min-width:220px;flex:1}
+.ph-meta .nm{font-weight:800;font-size:13px}
+.ph-meta code{font:700 11px ui-monospace,monospace;padding:3px 7px;border:1px solid #d6d7d9;margin-left:6px}
+.ph-meta .acts{color:var(--muted)}
+.ph-st{display:inline-block;font:800 9px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;margin-left:8px;background:var(--nitro);color:#101114}
+.ph-st.first{background:var(--surge);color:#fff}
+.ph-st.reset{background:#d6d7d9}
+.ph-st.ext{background:#fff;color:var(--muted);border:1px dashed #b8b9bd}
+.ph-thumbs{display:flex;gap:12px}
+.ph-th{text-align:center;font:800 9px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ph-th canvas{display:block;width:auto;height:160px;max-width:240px;padding:6px;background:#1a1b20;margin-bottom:5px;image-rendering:pixelated}
 .pz-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .pz-sp{flex:1}
 @media (max-width:900px){.pz{grid-template-columns:1fr}.pz-acts{max-height:30vh}}
@@ -188,6 +206,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></symbol>
 </svg>
 
@@ -215,6 +234,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
       <button class="nav-btn" data-view="answers" type="button"><svg class="ico"><use href="#i-cursor"/></svg>Mouse Answers<span class="count" id="c-answers"></span></button>
       <button class="nav-btn" data-view="nav" type="button"><svg class="ico"><use href="#i-header"/></svg>Header Messages<span class="count" id="c-nav"></span></button>
       <button class="nav-btn" data-view="poses" type="button"><svg class="ico"><use href="#i-pose"/></svg>Poses Editor<span class="count" id="c-poses"></span></button>
+      <button class="nav-btn" data-view="poseshist" type="button"><svg class="ico"><use href="#i-clock"/></svg>Poses History<span class="count" id="c-poseshist"></span></button>
     </nav>
     <div class="side-foot">
       <div class="side-user" id="side-user"></div>
@@ -290,6 +310,14 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
         </div>
       </div>
     </section>
+    <section id="view-poseshist" class="hidden">
+      <div class="top">
+        <div><button class="button button-ghost icon-btn burger" type="button" data-burger aria-label="Menu"><svg class="ico"><use href="#i-menu"/></svg></button>
+          <p class="eyebrow">Poses des combattants · publications en ligne</p><h2>Poses History</h2><p class="lede">Chaque <b>Validate</b> du Poses Editor : date, personnage, pose (frame) modifiée, actions qui l'utilisent, et la pose avant / après.</p></div>
+        <label class="f" style="min-width:200px">Personnage<select id="ph-char"><option value="">Tous les personnages</option></select></label>
+      </div>
+      <div class="content"><p class="answers-note" id="ph-note"></p><div id="ph-list"><div class="loading">Chargement…</div></div></div>
+    </section>
   </main>
 </div>
 
@@ -354,6 +382,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     $('#view-answers').classList.toggle('hidden', b.dataset.view !== 'answers');
     $('#view-nav').classList.toggle('hidden', b.dataset.view !== 'nav');
     $('#view-poses').classList.toggle('hidden', b.dataset.view !== 'poses'); if (b.dataset.view === 'poses') poseInit();
+    $('#view-poseshist').classList.toggle('hidden', b.dataset.view !== 'poseshist'); if (b.dataset.view === 'poseshist') phInit();
     $('#side').classList.remove('open');
   }));
   document.querySelectorAll('[data-burger]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); $('#side').classList.toggle('open'); }));
@@ -700,6 +729,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
      Poses en ligne = poses-custom.js sur GitHub (fonction Supabase « poses » : get / save).
      Upload new pose : on lit le poses-custom.js local (pose-editor.html), on prend la pose choisie, on l'affiche.
      Validate : elle remplace la pose en ligne (commit GitHub) et devient la nouvelle originale. Cancel : on revient à l'originale. */
+  const pzReady = [];   // fonctions à lancer quand le moteur du jeu est chargé (Poses History)
   const PZ = { live: null, staged: null, ci: 0, act: null, pi: 0, N: null, W: null, playT: null, busy: false, started: false };
   const PZ_Z = 5;
   /* Mode test local (localhost / réseau local / fichier) : Validate ne publie rien sur GitHub ;
@@ -738,7 +768,7 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
       if (!PZ.N) { $('#pz-acts').innerHTML = '<div class="loading">Le moteur du jeu (main.js) ne s\'est pas chargé.</div>'; return; }
       $('#pz-char').innerHTML = pzNames().map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
       PZ.act = (pzActs().find(a => a.s === 'idle') || pzActs()[0] || {}).s;
-      pzRender();
+      pzRender(); pzReady.splice(0).forEach(fn => fn());
     });
     document.body.appendChild(ifr);
     poseCall('get').then(r => { PZ.live = PZ_TEST ? pzTestMerge(r.poses || {}) : (r.poses || {}); pzNote(pzTestBanner()); pzRender(); }).catch(e => { PZ.live = {}; pzNote('<span style="color:var(--danger)">' + esc(e.message) + '</span>'); pzRender(); });
@@ -839,6 +869,88 @@ input:focus{border-color:var(--surge);box-shadow:0 0 0 3px #a817ef22}
     } catch (err) { pzNote('<span style="color:var(--danger)">' + esc(err.message || err) + '</span>'); toast('Publication refusée', true); }
     PZ.busy = false; pzRender();
   });
+
+  /* ---------- POSES HISTORY (v1.0.1211) ----------
+     pose_history garde un instantané complet de poses-custom.js à chaque Validate : on compare chaque instantané au précédent
+     pour retrouver les poses (frames) modifiées. Avant = pose d'avant la publication (null = pose d'origine du jeu). */
+  const PH = { rows: null, started: false };
+  const phNice = n => n.charAt(0) + n.slice(1).toLowerCase();
+  function phInit() {
+    poseInit();
+    if (PZ_TEST) $('#ph-note').innerHTML = '<b style="color:var(--danger)">MODE TEST LOCAL</b> : les validations en test local ne sont pas publiées, elles ne sont donc pas dans cet historique.';
+    if (PH.started) { phRender(); return; } PH.started = true;
+    poseCall('history').then(r => { PH.rows = r.rows || []; phRender(); }).catch(e => { $('#ph-list').innerHTML = '<div class="loading" style="color:var(--danger)">' + esc(e.message) + '</div>'; });
+  }
+  function phSum(s) {   // poses validées d'après le résumé (« GRANY-T › idle0, idle1 » ou « Grog › idle1, Grog › idle0 »)
+    const S = new Set(); let nm = null;
+    for (const tok of String(s || '').split(/,\s*/)) { const m = tok.split(' › '); if (m.length === 2) { nm = m[0].trim().toUpperCase(); S.add(nm + '|' + m[1].trim()); } else if (nm && tok.trim()) S.add(nm + '|' + tok.trim().replace(/…$/, '')); }
+    return S;
+  }
+  function phEntries() {
+    const out = []; let prev = {};
+    for (const r of PH.rows) {
+      const cur = r.poses || {}, items = [], sum = phSum(r.summary);
+      for (const nm of new Set([...Object.keys(prev), ...Object.keys(cur)])) {
+        const A = prev[nm] || {}, B = cur[nm] || {};
+        for (const pn of new Set([...Object.keys(A), ...Object.keys(B)])) {
+          const a = A[pn] || null, b = B[pn] || null;
+          if (JSON.stringify(a) !== JSON.stringify(b)) items.push({ nm, pn, before: a, after: b, ext: !sum.has(nm.toUpperCase() + '|' + pn) });
+        }
+      }
+      items.sort((x, y) => x.ext - y.ext || x.nm.localeCompare(y.nm) || x.pn.localeCompare(y.pn, undefined, { numeric: true }));
+      out.push({ r, items }); prev = cur;
+    }
+    return out.reverse();
+  }
+  const phActs = (nm, pn) => (pzMeta()[nm] || pzMeta().HIRO || []).filter(a => a.q.some(q => q.p === pn)).map(a => a.s.replace('#', ' · '));
+  function cropPair(cs) {   // recadre avant / après sur le personnage (même cadre pour les deux), agrandi 3x
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (const c of cs) if (c) { const D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (D[(y * c.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    if (x1 < 0) return cs;
+    x0 = Math.max(0, x0 - 3); y0 = Math.max(0, y0 - 3); x1 += 4; y1 += 4; const w = x1 - x0, h = y1 - y0, Z = 3;
+    return cs.map(c => { if (!c) return null; const o = document.createElement('canvas'); o.width = w * Z; o.height = h * Z; const g = o.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, x0, y0, w, h, 0, 0, w * Z, h * Z); return o; });
+  }
+  function phThumb(nm, pn, arr) {   // dessin de la pose avec le moteur du jeu (arr = null : pose d'origine)
+    const N = PZ.N, W2 = PZ.W, ci = pzNames().indexOf(nm); if (!N || ci < 0) return null;
+    const acts = pzMeta()[nm] || pzMeta().HIRO || [], a = acts.find(x => !x.s.includes('#') && x.q.some(q => q.p === pn));
+    const it = a ? a.q.find(q => q.p === pn) : { t: 0, air: false, vy: 0, roll: 0, apexT: null, tt: null };
+    const keep = W2.NSF_POSES; W2.NSF_POSES = arr ? { [nm]: { [pn]: arr } } : {};
+    try {
+      const d = N.fighterDef(ci, false), f = N.makeFighter(d, 0, 0, 1, false);
+      Object.assign(f, { state: a ? a.s : 'idle', t: it.t, air: it.air, vy: it.vy, roll: it.roll, apexT: it.apexT, throwType: it.tt, ghostDraw: false, flash: 0, tint: null, vx: 0 });
+      N.setForcePose(pn); try { N.drawFighter(f, -9999, -9999); } finally { N.setForcePose(null); }
+    } catch (e) { return null; } finally { W2.NSF_POSES = keep; }
+    const c = document.createElement('canvas'); c.width = N.SPR.width * 2; c.height = N.SPR.height * 2;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(N.SPR, 0, 0, c.width, c.height); return c;
+  }
+  function phRender() {
+    const L = $('#ph-list'); if (!PH.rows) return;
+    if (!PZ.N) { L.innerHTML = '<div class="loading">Chargement du moteur du jeu…</div>'; if (!pzReady.includes(phRender)) pzReady.push(phRender); return; }
+    const all = phEntries(), sel = $('#ph-char'), names = [...new Set(all.flatMap(e => e.items.map(i => i.nm)))].sort();
+    if (sel.options.length !== names.length + 1) { const v = sel.value; sel.innerHTML = '<option value="">Tous les personnages</option>' + names.map(n => `<option value="${esc(n)}">${esc(phNice(n))}</option>`).join(''); sel.value = names.includes(v) ? v : ''; }
+    const want = sel.value, list = all.map(e => ({ r: e.r, items: want ? e.items.filter(i => i.nm === want) : e.items })).filter(e => e.items.length);
+    $('#c-poseshist').textContent = all.length || '';
+    L.innerHTML = '';
+    if (!list.length) { L.innerHTML = '<div class="loading">Aucune publication' + (want ? ' pour ' + esc(phNice(want)) : '') + '.</div>'; return; }
+    for (const e of list) {
+      const box = document.createElement('div'); box.className = 'ph-entry';
+      const dt = new Date(e.r.created_at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const own = e.items.filter(i => !i.ext), chars = [...new Set((own.length ? own : e.items).map(i => phNice(i.nm)))].join(', '), nExt = e.items.length - own.length;
+      box.innerHTML = `<div class="ph-head"><b>${esc(dt)}</b><span>${esc(chars)} · ${own.length} pose${own.length > 1 ? 's' : ''} validée${own.length > 1 ? 's' : ''}${nExt ? ' (+ ' + nExt + ' hors Poses Editor)' : ''}</span><small>publication n° ${esc(String(e.r.id))}</small>${e.r.commit_url ? `<a href="${esc(e.r.commit_url)}" target="_blank" rel="noopener">Voir sur GitHub</a>` : ''}</div>`;
+      for (const it of e.items) {
+        const row = document.createElement('div'); row.className = 'ph-item';
+        const st = it.ext ? ['ext', 'Hors Poses Editor'] : !it.before ? ['first', '1re modification'] : !it.after ? ['reset', 'Remise à l\'original'] : ['', 'Modifiée'];
+        const acts = phActs(it.nm, it.pn);
+        row.innerHTML = `<div class="ph-meta"><div><span class="nm">${esc(phNice(it.nm))}</span><code>${esc(it.pn)}</code><span class="ph-st ${st[0]}">${st[1]}</span></div><div class="acts">${acts.length ? 'Utilisée par : ' + acts.map(esc).join(', ') : 'Pose absente de la liste des actions'}</div>${it.ext ? '<div class="acts">Changée dans le poses-custom.js en ligne avant cette publication, sans passer par un Validate (fichier envoyé directement sur GitHub).</div>' : ''}</div><div class="ph-thumbs"></div>`;
+        const th = row.querySelector('.ph-thumbs');
+        { const P = [['Avant', it.before], ['Après', it.after]], cs = cropPair(P.map(([, arr]) => phThumb(it.nm, it.pn, arr))); P.forEach(([lab, arr], k) => { const w = document.createElement('div'); w.className = 'ph-th'; if (cs[k]) w.appendChild(cs[k]); w.appendChild(document.createTextNode(lab + (arr ? '' : ' (origine)'))); th.appendChild(w); }); }
+
+        box.appendChild(row);
+      }
+      L.appendChild(box);
+    }
+  }
+  $('#ph-char').addEventListener('change', phRender);
 })();
 </script>
 </body>
