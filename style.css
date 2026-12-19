@@ -79,8 +79,10 @@ body.fmt-ps #btns .by{background-image:url(controller/CARRE-ROSE.webp?v=2)} body
 }
 body.touch.needrot:not(.rotok) #rotate{display:flex}   /* démarré en portrait : reste affiché jusqu'au bouton CONTINUE */
 body:not(.infight) #startBtn{display:none}
+body.touch.onmap #startBtn{display:block}   /* START reste visible sur la carte Arcade mobile */
 body:not(.infight) .by, body:not(.infight) .bx{filter:grayscale(1);opacity:.35}   /* menus : Y et X inutiles, grisés */   /* bouton START : uniquement pendant les combats */
 body.onmap .bx{filter:none;opacity:1}   /* v1.0.1210 : carte de l'ARCADE : X (caméra / zoom) actif, dans sa couleur */
+body.touch.onmap #btns .bx,body.touch.onmap #btns .ba,body.touch.onmap #btns .bb{opacity:.3}   /* Carte Arcade : boutons actifs à 30 %, quel que soit le réglage */
 
 /* ---------- Bouton START (pause) ---------- */
 #startBtn{
