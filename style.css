@@ -87,8 +87,8 @@ body.touch.onmap #btns .bx,body.touch.onmap #btns .ba,body.touch.onmap #btns .bb
 /* ---------- Bouton START (pause) ---------- */
 #startBtn{
   position:absolute;left:50%;bottom:calc(3vh + env(safe-area-inset-bottom));transform:translateX(-50%);
-  width:auto;height:auto;padding:7px 14px;border-radius:14px;pointer-events:auto;
-  font-size:9px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.7)
+  width:auto;height:auto;padding:9px 18px;border-radius:14px;pointer-events:auto;
+  font-family:'Press Start 2P',monospace;font-size:11px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.25);color:#fff
 }
 #startBtn.on{transform:translateX(-50%) scale(.92);background:rgba(255,255,255,.25)}
 
