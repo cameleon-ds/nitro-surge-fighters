@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="favicon-nsf.png?v=1">
+<title>Pose editor — Nitro Surge Fighters</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root {
+  --bg: #121018; --panel: #1b1824; --panel2: #23202e; --line: #34303f; --txt: #ece8f4; --dim: #9a93aa;
+  --acc: #ffb02e; --acc2: #ff6a1a; --ok: #4fd18b; --warn: #ffcf5a; --bad: #ff5a6a; --sel: #5ab8ff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt); font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { display: grid; grid-template-columns: 260px 1fr 290px; grid-template-rows: 52px 1fr; height: 100vh; overflow: hidden; }
+header { grid-column: 1 / 4; display: flex; align-items: center; gap: 14px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 14px; margin: 0; letter-spacing: .04em; font-weight: 700; }
+header h1 span { color: var(--acc); }
+header .sp { flex: 1; }
+.status { font-size: 12px; color: var(--dim); }
+.status.dirty { color: var(--warn); }
+.status.saved { color: var(--ok); }
+aside { background: var(--panel); border-right: 1px solid var(--line); overflow: auto; padding: 12px; }
+aside.right { border-right: 0; border-left: 1px solid var(--line); }
+label.h { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 14px 0 6px; }
+label.h:first-child { margin-top: 0; }
+select, input[type=search] { width: 100%; background: var(--panel2); color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: inherit; }
+.list { display: flex; flex-direction: column; gap: 2px; }
+.act { padding: 6px 8px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 6px; }
+.act:hover { background: var(--panel2); }
+.act.on { background: #2e2a3c; box-shadow: inset 2px 0 0 var(--acc); }
+.act small { color: var(--dim); }
+.act .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); align-self: center; flex: none; }
+main { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; }
+.chip { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; }
+.chip.on { border-color: var(--acc); color: var(--acc); }
+.chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--acc); }
+.stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+.wrap { position: relative; }
+.img-badge { position: absolute; left: 10px; top: 10px; z-index: 3; max-width: calc(100% - 20px); display: flex; gap: 8px; align-items: flex-start; padding: 8px 11px; border-radius: 8px; background: #2a1d08ee; border: 1px solid var(--acc); color: var(--txt); font-size: 12px; line-height: 1.4; pointer-events: none; }
+.img-badge[hidden] { display: none; }
+.img-badge svg { width: 16px; height: 16px; flex: none; color: var(--acc); margin-top: 1px; }
+.img-badge b { color: var(--acc); }
+.ic { width: 12px; height: 12px; flex: none; }
+.chip .ic, .act .ic { color: var(--acc); }
+.chip.img { border-color: #ffb02e66; }
+.joints.locked { opacity: .35; pointer-events: none; }
+#view { image-rendering: pixelated; display: block; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); }
+#ov { position: absolute; inset: 0; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); cursor: pointer; font: inherit; }
+.btn:hover { border-color: #4a4458; }
+.btn.on { border-color: var(--acc); color: var(--acc); }
+.btn.primary { background: linear-gradient(180deg, var(--acc), var(--acc2)); border-color: transparent; color: #1a1006; font-weight: 700; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn svg { width: 16px; height: 16px; flex: none; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel2); color: var(--dim); padding: 7px 10px; font: inherit; cursor: pointer; }
+.seg button.on { background: #2e2a3c; color: var(--acc); }
+.full .seg { display: flex; } .full .seg button { flex: 1; }
+.hist { position: fixed; inset: 0; z-index: 50; background: #0a0910d9; display: flex; justify-content: center; padding: 40px 20px; }
+.hist[hidden] { display: none; }
+.hist-box { width: min(980px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
+.hist-top { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.hist-top h2 { font-size: 15px; margin: 0; flex: 1; }
+.hist-top select { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; font: inherit; }
+.hist-note { margin: 0; padding: 10px 18px; font-size: 12px; color: var(--dim); border-bottom: 1px solid var(--line); }
+#histList { overflow: auto; padding: 16px 18px; }
+.he { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
+.he-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 10px 14px; background: var(--panel2); font-size: 12px; color: var(--dim); }
+.he-head b { color: var(--txt); font-size: 13px; }
+.hi { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding: 12px 14px; cursor: pointer; }
+.hi + .hi { border-top: 1px solid var(--line); }
+.hi:hover { background: #ffffff08; }
+.hi-meta { flex: 1; min-width: 220px; font-size: 12px; line-height: 1.7; color: var(--dim); }
+.hi-meta .nm { color: var(--txt); font-weight: 700; font-size: 13px; }
+.hi-meta code { color: var(--acc); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; margin-left: 6px; font: 600 11px ui-monospace, monospace; }
+.hi-st { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: #4fd18b26; color: var(--ok); }
+.hi-st.first { background: #ffb02e26; color: var(--acc); }
+.hi-st.reset { background: #ffffff14; color: var(--dim); }
+.hi-th { display: flex; gap: 10px; }
+.hi-th div { text-align: center; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.hi-th canvas { display: block; width: auto; height: 150px; max-width: 220px; padding: 6px; background: #0e0c14; border-radius: 6px; margin-bottom: 4px; image-rendering: pixelated; }
+.chk { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--dim); cursor: pointer; }
+.chk input { accent-color: var(--acc); }
+.fcard { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.fcard.lock { border-color: var(--acc); background: #2a1d08; }
+.fc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fc-name { font: 700 15px ui-monospace, monospace; }
+.fc-badge { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 5px; background: #ffffff14; color: var(--dim); white-space: nowrap; }
+.fc-badge.mod { background: #4fd18b26; color: var(--ok); }
+.fc-badge.lock { background: var(--acc); color: #1a1206; }
+.fc-badge.off { background: #ff5a6a26; color: var(--bad); }
+.fc-sub { font-size: 11px; color: var(--dim); margin-top: 4px; }
+.fc-sub:empty { display: none; }
+.mini { font-size: 11px; color: var(--dim); margin-top: 8px; line-height: 1.45; }
+.mini:empty { display: none; }
+.mini.warn { color: var(--warn); }
+.mini[hidden] { display: none; }
+.opts { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.opts .seg { flex: 1; display: flex; } .opts .seg button { flex: 1; }
+.seg.sm button { padding: 5px 6px; font-size: 11px; }
+.opts .chk { margin-top: 0; white-space: nowrap; }
+.row.r3 .btn { padding: 7px 6px; font-size: 12px; }
+#pxMore[hidden], .btn[hidden] { display: none !important; }
+.note { font-size: 12px; color: var(--dim); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; margin-top: 8px; }
+.note.warn { border-color: #5a4a1e; color: var(--warn); }
+.note b { color: var(--txt); }
+.joints { display: grid; grid-template-columns: 1fr auto auto; gap: 3px 8px; font-size: 12px; }
+.joints div { padding: 3px 4px; border-radius: 4px; cursor: pointer; }
+.joints div.on { color: var(--sel); }
+.joints .num { color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+.row .btn { flex: 1; justify-content: center; }
+.kbd { font-size: 11px; color: var(--dim); }
+.empty { color: var(--dim); padding: 30px; text-align: center; }
+#hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<!-- Éléments attendus par le moteur du jeu (invisibles ici) -->
+<div id="hidden"><div id="app"><canvas id="game" width="384" height="216"></canvas>
+<div id="touch"><div id="stickZone"><div id="stick"><div id="knob"></div></div></div><div id="startBtn"></div><div id="btnZone"><div id="btns"></div></div></div></div>
+<div id="rotate"><button id="rotateOk" type="button"></button></div></div>
+
+<header>
+  <div id="pslot" style="display:flex"></div>
+  <h1>NITRO SURGE FIGHTERS <span>— Éditeur de poses</span></h1>
+  <div class="sp"></div>
+  <button class="btn" id="histBtn" title="Historique des enregistrements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    Historique
+  </button>
+  <span id="status" class="status">Aucune modification</span>
+  <button class="btn" id="download" title="Télécharger poses-custom.js (copie pour ton Mac)" style="display:none">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+    Télécharger
+  </button>
+  <button class="btn primary" id="save" title="Enregistrer (Cmd + S)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+    Enregistrer
+  </button>
+</header>
+
+<div id="hist" class="hist" hidden>
+  <div class="hist-box">
+    <div class="hist-top">
+      <h2>Historique des enregistrements</h2>
+      <select id="histChar"><option value="">Tous les personnages</option></select>
+      <button class="btn" id="histClose" title="Fermer (Échap)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>Fermer</button>
+    </div>
+    <p class="hist-note">Chaque clic sur <b>Enregistrer</b> : date, personnage, pose (frame) modifiée, actions qui l'utilisent, avant / après. Gardé dans ce navigateur (300 derniers enregistrements). Les publications en ligne sont dans le back office (Poses History). Clique une pose pour l'ouvrir.</p>
+    <div id="histList"></div>
+  </div>
+</div>
+
+<aside>
+  <label class="h">Personnage</label>
+  <select id="char"></select>
+  <label class="h">Action</label>
+  <input type="search" id="search" placeholder="Filtrer (idle, punch…)">
+  <div class="list" id="acts" style="margin-top:8px"></div>
+</aside>
+
+<main>
+  <div class="chips" id="poses"></div>
+  <div class="toolbar">
+    <button class="btn" id="play" title="Lire l'action (Espace)">
+      <svg id="playIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      <span>Lecture</span>
+    </button>
+    <div class="seg" id="view-dir"><button data-v="1" class="on">Vue droite</button><button data-v="-1">Vue gauche</button></div>
+    <div class="seg" id="view-skin"><button data-v="0" class="on">Skin P1</button><button data-v="1">Skin P2</button></div>
+    <button class="btn on" id="onion" title="Afficher la pose précédente en transparence">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+      Pelure d'oignon
+    </button>
+    <button class="btn on" id="rigid" title="Les bras et les jambes gardent leur longueur quand tu déplaces une main, un pied, un coude ou un genou">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      Membres fixes
+    </button>
+    <button class="btn on" id="bones" title="Afficher le squelette">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><path d="m6.5 7.5 4 3M13.5 13.5l4 3"/></svg>
+      Squelette
+    </button>
+  </div>
+  <div class="stage" id="stage">
+    <div class="wrap" id="wrap"><canvas id="view"></canvas><svg id="ov"></svg><div id="imgBadge" class="img-badge" hidden></div></div>
+  </div>
+</main>
+
+<aside class="right">
+  <div class="fcard" id="fcard">
+    <div class="fc-top"><span class="fc-name" id="frameName"></span><span class="fc-badge" id="frameState"></span></div>
+    <div class="fc-sub" id="frameSub"></div>
+  </div>
+
+  <label class="h">Modifier pour</label>
+  <div class="full"><div class="seg" id="scope"><button data-v="char" class="on" id="scopeChar">Ce personnage</button><button data-v="tous">Tous</button></div></div>
+  <div id="scopeWarn" class="mini warn" hidden></div>
+
+  <label class="h">Pixel art (Piskel)</label>
+  <div class="row">
+    <button class="btn" id="pxExport" title="Télécharger la frame affichée en PNG (taille du jeu) pour la retoucher dans Piskel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Exporter PNG</button>
+    <button class="btn" id="pxImport" title="Remplacer la frame par un PNG retouché dans Piskel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>Importer PNG</button>
+  </div>
+  <div class="opts">
+    <div class="seg sm" id="pxScope"><button data-v="act" class="on" title="L'image ne remplace la frame que dans cette action">Cette action</button><button data-v="pose" title="L'image remplace la frame dans toutes les actions qui utilisent cette pose">Toute la pose</button></div>
+    <label class="chk" title="Créer aussi l'image de l'autre vue (miroir)"><input type="checkbox" id="pxMirror" checked> Miroir</label>
+  </div>
+  <div class="row" id="pxMore" style="margin-top:6px">
+    <button class="btn" id="pxRemove" title="Supprimer ton image Piskel pour cette frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Supprimer mon image</button>
+    <button class="btn" id="pxOff" title="Ne plus utiliser la retouche Piskel d'origine du jeu pour cette frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/></svg>Désactiver la retouche</button>
+  </div>
+  <input type="file" id="pxFile" accept="image/png" hidden>
+
+  <label class="h">Squelette</label>
+  <div class="joints" id="joints"></div>
+  <div class="row r3" style="margin-top:8px">
+    <button class="btn" id="undo" title="Annuler (Cmd + Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Annuler</button>
+    <button class="btn" id="redo" title="Rétablir (Cmd + Maj + Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>Rétablir</button>
+    <button class="btn" id="reset" title="Revenir à la pose d'origine du jeu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Original</button>
+  </div>
+  <div class="mini">Clavier : ↑ ↓ action · ← → frame · point choisi : flèches pour le déplacer, Échap pour le lâcher.</div>
+  <div id="saveNote" class="mini"></div>
+</aside>
+
+<script>window.NSF_EDITOR = true;</script>
+<!-- Outil LOCAL : on modifie les poses ici, on enregistre poses-custom.js dans le dossier du jeu, puis on publie chaque pose dans le back office (nsf-admin-n.html › POSES EDITOR). -->
+<script src="pose-meta.js?v=4"></script>
+<script src="poses-custom.js?v=384"></script>
+<script src="sprites-custom.js?v=1"></script>
+<script src="main.js?v=1223"></script>
+<script>
+(() => {
+'use strict';
+const META = window.NSF_POSE_META || {};   // pose-meta.js
+;
+const LABELS = { idle: 'Garde', walk: 'Marche', jump: 'Saut', jpunch: 'Poing sauté', jkick: 'Pied sauté', crouch: 'Accroupi', cblock: 'Garde basse',
+  cpunch: 'Poing accroupi', ckick: 'Pied accroupi', block: 'Garde haute', punch: 'Poing faible', fpunch: 'Poing fort', kick: 'Pied faible', fkick: 'Pied fort',
+  special: 'Coup spécial', airfb: 'Coup spécial en l\'air', flame: 'Boule de feu (variante)', hit: 'Coup reçu', fall: 'Chute', down: 'Au sol', win: 'Victoire',
+  parry: 'Parade', stunned: 'Étourdi', throw: 'Projection', held: 'Projeté', land: 'Atterrissage', getup: 'Relevé', nsuper: 'Super', nrush: 'Rafale (super)',
+  nitroUp: 'Activation Nitro', uppercut: 'Uppercut', rupper: 'Uppercut (variante)', hslide: 'Glissade', nslide: 'Glissade', tornado: 'Tornade', fjump: 'Saut enflammé',
+  flipk: 'Pied retourné', aflip: 'Salto', dive: 'Plongeon' };
+const JN = ['Tête', 'Cou', 'Bassin', 'Coude avant', 'Main avant', 'Coude arrière', 'Main arrière', 'Genou avant', 'Pied avant', 'Genou arrière', 'Pied arrière'];
+const BONES = [[0, 1], [1, 2], [1, 3], [3, 4], [1, 5], [5, 6], [2, 7], [7, 8], [2, 9], [9, 10]];
+
+const N = window.__NSF;
+if (!N) { document.getElementById('stage').innerHTML = '<div class="empty">Le moteur du jeu (main.js) ne s\'est pas chargé. Ouvre ce fichier depuis le dossier du jeu.</div>'; return; }
+const C = window.NSF_POSES = window.NSF_POSES || {};
+const NAMES = N.DEFS.map(d => d.name);
+const Z = 6;   // zoom d'affichage
+const view = document.getElementById('view'), vx = view.getContext('2d'), ov = document.getElementById('ov');
+view.width = N.SPR.width * Z; view.height = N.SPR.height * Z; vx.imageSmoothingEnabled = false;
+ov.setAttribute('viewBox', `0 0 ${view.width} ${view.height}`); ov.setAttribute('width', view.width); ov.setAttribute('height', view.height);
+const onionC = document.createElement('canvas'); onionC.width = N.SPR.width; onionC.height = N.SPR.height;
+
+const S = { rigid: true, ci: 0, act: null, pi: 0, dir: 1, alt: false, onion: true, bones: true, scope: 'char', sel: -1, playing: false, dirty: false };
+const undo = [], redo = [];
+let fileHandle = null;
+
+// ---------- données ----------
+const actsOf = ci => META[NAMES[ci]] || META.HIRO || [];   // nouveaux personnages : actions de HIRO
+const curAct = () => actsOf(S.ci).find(a => a.s === S.act) || actsOf(S.ci)[0];
+const curItem = () => { const a = curAct(); return a && a.q[Math.min(S.pi, a.q.length - 1)]; };
+const curPose = () => curItem() && curItem().p;
+const def = () => N.fighterDef(S.ci, S.alt);
+const name = () => NAMES[S.ci];
+function poseArr(pn) { const ov = def().poseOv; return (C[name()] && C[name()][pn]) || (C.tous && C.tous[pn]) || (ov && ov[pn]) || N.POSES[pn]; }   // poseOv : poses propres au personnage (ZEPHYR)
+function origin(pn) { return C[name()] && C[name()][pn] ? 'char' : C.tous && C.tous[pn] ? 'tous' : null; }
+function isModified(ci, pn) { const n = NAMES[ci]; return !!((C[n] && C[n][pn]) || (C.tous && C.tous[pn])); }
+
+function fighterFor(item, dir) {
+  const d = def(), f = N.makeFighter(d, 0, 0, dir, false);
+  Object.assign(f, { state: item.s0, t: item.t, air: item.air, vy: item.vy, roll: item.roll, apexT: item.apexT, throwType: item.tt, ghostDraw: !!item.g, flash: 0, tint: null, vx: 0 });
+  bonusOn(f, item.bonus);
+  return f;
+}
+// Actions « état#saber / #rocket / #tong » (pose-meta.js) : pendant un bonus de la caisse ; on dessine le personnage avec l'objet en main.
+const BONUS_LAB = { double: 'double', saber: 'sabre (bonus)', rocket: 'roquette (bonus)', tong: 'tong (bonus)' };
+function bonusOn(f, b) {
+  if (b === 'saber') { f.def = Object.assign({}, f.def, { sword: true, saber: true, float: false }); f.saberT = 9999; f.saberCol = 'blue'; f.saberIgn = 14; }
+  else if (b === 'rocket') f.rocketHeld = true;
+  else if (b === 'tong') f.tongT = 9999;
+}
+function itemWithState(item) { const a = curAct(), [s0, b] = a.s.split('#'); return Object.assign({ s0, bonus: b }, item); }
+
+// ---------- rendu ----------
+function renderSprite(item) {
+  const f = fighterFor(item, S.dir);
+  N.setForcePose(item.p);
+  try { N.drawFighter(f, -9999, -9999); } finally { N.setForcePose(null); }
+  return f;
+}
+/* Rig réel des bras (v1.0.1211) : le jeu dessine les bras depuis les épaules, et en garde (idle, jump, kick…) à une position calculée.
+   f.rigA (bras avant, points 3-4) / f.rigB (bras arrière, points 5-6) = [épaule, coude, main, garde?] en pixels du sprite. */
+const ARM = { 3: 'A', 4: 'A', 5: 'B', 6: 'B' };
+function invJoint(arr, item, i, P) {   // position en pixels -> coordonnées de pose pour l'articulation i (transformation affine par axe)
+  const a0 = arr.slice(), a1 = arr.slice(); a0[i * 2] = 0; a0[i * 2 + 1] = 0; a1[i * 2] = 1; a1[i * 2 + 1] = 1;
+  const J0 = jointsPx(a0, item)[i], J1 = jointsPx(a1, item)[i];
+  return [(P[0] - J0[0]) / ((J1[0] - J0[0]) || 1), (P[1] - J0[1]) / ((J1[1] - J0[1]) || 1)];
+}
+function armFromRig(arr, item, j) {   // bras en garde : on part de la position réellement dessinée (pas de saut au premier déplacement)
+  const k = ARM[j], R = k && S.rig && S.rig[k]; if (!R || !R[3]) return arr;
+  const out = arr.slice(), m = k === 'A' ? 3 : 5;
+  [[m, R[1]], [m + 1, R[2]]].forEach(([i, P]) => { const q = invJoint(out, item, i, P); out[i * 2] = q[0]; out[i * 2 + 1] = q[1]; });
+  return out.map(v => Math.round(v * 2) / 2);
+}
+function armRoot(arr, item, j) {   // épaule réelle en coordonnées de pose (pivot du bras)
+  const k = ARM[j], R = k && S.rig && S.rig[k]; if (!R) return null;
+  return invJoint(arr, item, k === 'A' ? 3 : 5, R[0]);
+}
+function jointsPx(arr, item) {
+  const d = def(), f = fighterFor(item, S.dir), mir = d.kit === 'grog' && S.dir < 0, dir = mir ? 1 : S.dir;
+  const Q = N.poseQ(f, d, arr, item.p);
+  const out = []; for (let i = 0; i < 11; i++) out.push([N.OX + dir * Q[i * 2] * N.K, N.OY + Q[i * 2 + 1] * N.K]);
+  return out;
+}
+function draw() {
+  const item = curItem();
+  vx.clearRect(0, 0, view.width, view.height);
+  // damier
+  for (let y = 0; y < view.height; y += 24) for (let x = 0; x < view.width; x += 24) { vx.fillStyle = ((x + y) / 24) % 2 ? '#1f1c28' : '#1a1722'; vx.fillRect(x, y, 24, 24); }
+  vx.fillStyle = '#2c2838'; vx.fillRect(0, N.OY * Z, view.width, 1);
+  ov.innerHTML = '';
+  if (!item) return;
+  const a = curAct(), it = itemWithState(item);
+  if (S.onion && !S.playing && a.q.length > 1) {
+    const prev = itemWithState(a.q[(S.pi - 1 + a.q.length) % a.q.length]);
+    renderSprite(prev);
+    const ox = onionC.getContext('2d'); ox.clearRect(0, 0, onionC.width, onionC.height); ox.drawImage(N.SPR, 0, 0);
+    vx.globalAlpha = .28; vx.drawImage(onionC, 0, 0, view.width, view.height); vx.globalAlpha = 1;
+  }
+  const fc = renderSprite(it); S.rig = { A: fc.rigA || null, B: fc.rigB || null };
+  vx.drawImage(N.SPR, 0, 0, view.width, view.height);
+  const im = curImg(), bd = $('imgBadge');
+  if (im && !S.playing) { bd.hidden = false; bd.innerHTML = IMG_IC + `<span><b>Frame retouchée</b> · squelette désactivé<br>Exporter PNG → Piskel → Importer PNG${im.mine ? '' : ', ou Désactiver la retouche'}.</span>`; }
+  else bd.hidden = true;
+  if (S.bones && !S.playing && !im) drawOverlay(it);
+}
+function drawOverlay(it) {
+  const J = jointsPx(poseArr(it.p), it), ns = 'http://www.w3.org/2000/svg';
+  const mk = (tag, at) => { const e = document.createElementNS(ns, tag); for (const k in at) e.setAttribute(k, at[k]); ov.appendChild(e); return e; };
+  const R = S.rig || {}, SH = {};   // bras : points et os placés sur le bras réellement dessiné (depuis l'épaule)
+  if (R.A) { J[3] = R.A[1]; J[4] = R.A[2]; SH[3] = R.A[0]; }
+  if (R.B) { J[5] = R.B[1]; J[6] = R.B[2]; SH[5] = R.B[0]; }
+  for (const [a, b] of BONES) { const A = (a === 1 && SH[b]) || J[a]; mk('line', { x1: A[0] * Z, y1: A[1] * Z, x2: J[b][0] * Z, y2: J[b][1] * Z, stroke: 'rgba(255,255,255,.35)', 'stroke-width': 2 }); }
+  for (const s of Object.values(SH)) { mk('line', { x1: J[1][0] * Z, y1: J[1][1] * Z, x2: s[0] * Z, y2: s[1] * Z, stroke: 'rgba(255,255,255,.18)', 'stroke-width': 2 }); mk('circle', { cx: s[0] * Z, cy: s[1] * Z, r: 3.5, fill: '#cfc8dc', stroke: '#120f18', 'stroke-width': 1.5, 'pointer-events': 'none' }); }
+  J.forEach(([x, y], i) => {
+    const back = [5, 6, 9, 10].includes(i);
+    const c = mk('circle', { cx: x * Z, cy: y * Z, r: i === S.sel ? 8 : 6.5, fill: i === S.sel ? '#5ab8ff' : back ? '#8a7aa8' : '#ffb02e', stroke: '#120f18', 'stroke-width': 2, style: 'cursor:grab' });
+    c.dataset.j = i;
+    const t = mk('title', {}); t.textContent = JN[i]; c.appendChild(t);
+  });
+}
+
+// ---------- édition ----------
+function setPose(pn, arr, scope) {   // arr = null : supprime la modification
+  const key = scope === 'tous' ? 'tous' : name();
+  const before = C[key] && C[key][pn] ? C[key][pn].slice() : null;
+  undo.push({ key, pn, before }); redo.length = 0;
+  apply(key, pn, arr);
+}
+const changed = new Set();
+const pending = new Map();   // pose touchée depuis le dernier enregistrement -> pose d'avant (historique)
+function apply(key, pn, arr) {
+  { const pk = key + '|' + pn; if (!pending.has(pk)) pending.set(pk, C[key] && C[key][pn] ? C[key][pn].slice() : null); }
+  changed.add((key === 'tous' ? 'tous' : key.charAt(0) + key.slice(1).toLowerCase()) + ' › ' + pn);
+  if (arr) { C[key] = C[key] || {}; C[key][pn] = arr.map(v => Math.round(v * 2) / 2); }
+  else if (C[key]) { delete C[key][pn]; if (!Object.keys(C[key]).length) delete C[key]; }
+  S.dirty = true; refreshAll();
+}
+function editKey() { return S.scope === 'tous' ? 'tous' : name(); }
+function moveJoint(i, tx, ty, item, start) {   // cherche les coordonnées de pose qui placent l'articulation sous le curseur
+  const arr = start.slice();
+  for (let k = 0; k < 8; k++) {
+    const J = jointsPx(arr, item), ex = tx - J[i][0], ey = ty - J[i][1];
+    if (Math.abs(ex) < .05 && Math.abs(ey) < .05) break;
+    const h = .5, a1 = arr.slice(); a1[i * 2] += h; const Jx = jointsPx(a1, item)[i];
+    const a2 = arr.slice(); a2[i * 2 + 1] += h; const Jy = jointsPx(a2, item)[i];
+    const m = [[(Jx[0] - J[i][0]) / h, (Jy[0] - J[i][0]) / h], [(Jx[1] - J[i][1]) / h, (Jy[1] - J[i][1]) / h]];
+    const det = m[0][0] * m[1][1] - m[0][1] * m[1][0]; if (Math.abs(det) < 1e-6) break;
+    arr[i * 2] += (m[1][1] * ex - m[0][1] * ey) / det; arr[i * 2 + 1] += (-m[1][0] * ex + m[0][0] * ey) / det;
+  }
+  return arr.map(v => Math.round(v * 2) / 2);
+}
+// chaînes : articulation -> [racine, milieu, bout]
+const CHAINS = { 3: [1, 3, 4], 4: [1, 3, 4], 5: [1, 5, 6], 6: [1, 5, 6], 7: [2, 7, 8], 8: [2, 7, 8], 9: [2, 9, 10], 10: [2, 9, 10] };
+function constrain(j, T, A, root) {   // A = pose de départ, T = position voulue (unités de pose) pour l'articulation j ; root = épaule réelle (bras)
+  const out = A.slice(), g = i => [A[i * 2], A[i * 2 + 1]], set = (i, p) => { out[i * 2] = p[0]; out[i * 2 + 1] = p[1]; };
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  if (j === 0) {   // tête : tourne autour du cou
+    const n = g(1), L = dist(g(0), n), a = Math.atan2(T[1] - n[1], T[0] - n[0]); set(0, [n[0] + Math.cos(a) * L, n[1] + Math.sin(a) * L]); return out;
+  }
+  const ch = CHAINS[j]; if (!ch) { set(j, T); return out; }
+  const [r, m, e] = ch, R = (root && ARM[j]) ? root : g(r), M = g(m), E = g(e), L1 = dist(R, M), L2 = dist(M, E);
+  if (j === m) {   // coude / genou : tourne autour de l'épaule / la hanche, l'avant-bras suit
+    const a = Math.atan2(T[1] - R[1], T[0] - R[0]), M2 = [R[0] + Math.cos(a) * L1, R[1] + Math.sin(a) * L1];
+    set(m, M2); set(e, [E[0] + M2[0] - M[0], E[1] + M2[1] - M[1]]); return out;
+  }
+  // main / pied : cinématique inverse à 2 segments, le coude garde son sens de pliure
+  let dx = T[0] - R[0], dy = T[1] - R[1], d = Math.hypot(dx, dy) || 1e-6;
+  const dm = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(L1 + L2 - 1e-3, d));
+  const tx = R[0] + dx / d * dm, ty = R[1] + dy / d * dm;
+  const side = Math.sign((M[0] - R[0]) * (E[1] - R[1]) - (M[1] - R[1]) * (E[0] - R[0])) || 1;
+  const a = (L1 * L1 - L2 * L2 + dm * dm) / (2 * dm), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  const ux = (tx - R[0]) / dm, uy = (ty - R[1]) / dm, px = R[0] + ux * a, py = R[1] + uy * a;
+  let M2 = [px - uy * h, py + ux * h];
+  const s2 = Math.sign((M2[0] - R[0]) * (ty - R[1]) - (M2[1] - R[1]) * (tx - R[0])) || 1;
+  if (s2 !== side) M2 = [px + uy * h, py - ux * h];
+  set(m, M2); set(e, [tx, ty]); return out;
+}
+let drag = null;
+ov.addEventListener('pointerdown', e => {
+  if (curImg()) return;   // frame remplacée par une image Piskel : squelette bloqué
+  const j = e.target.dataset && e.target.dataset.j; if (j == null) { S.sel = -1; draw(); renderJoints(); return; }
+  const it = itemWithState(curItem()); S.sel = +j;
+  const st0 = armFromRig(poseArr(it.p).slice(), it, +j);
+  drag = { j: +j, it, start: st0, root: armRoot(st0, it, +j), moved: false };
+  ov.setPointerCapture(e.pointerId); e.preventDefault(); renderJoints(); draw();
+});
+ov.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const r = view.getBoundingClientRect(), tx = (e.clientX - r.left) / r.width * N.SPR.width, ty = (e.clientY - r.top) / r.height * N.SPR.height;
+  let arr = moveJoint(drag.j, tx, ty, drag.it, drag.start);
+  if (S.rigid) arr = constrain(drag.j, [arr[drag.j * 2], arr[drag.j * 2 + 1]], drag.start, drag.root).map(v => Math.round(v * 2) / 2);
+  if (!drag.moved) { const key = editKey(); undo.push({ key, pn: drag.it.p, before: C[key] && C[key][drag.it.p] ? C[key][drag.it.p].slice() : null }); redo.length = 0; drag.moved = true; }
+  apply(editKey(), drag.it.p, arr);
+});
+ov.addEventListener('pointerup', () => { drag = null; });
+function nudge(dx, dy) {
+  if (S.sel < 0 || !curItem() || curImg()) return;
+  const it = itemWithState(curItem()), pn = curPose(), A = armFromRig(poseArr(pn).slice(), it, S.sel), root = armRoot(A, it, S.sel); let arr = A.slice(); arr[S.sel * 2] += dx * (S.dir < 0 && def().kit !== 'grog' ? -1 : 1); arr[S.sel * 2 + 1] += dy;
+  if (S.rigid) arr = constrain(S.sel, [arr[S.sel * 2], arr[S.sel * 2 + 1]], A, root).map(v => Math.round(v * 2) / 2);
+  setPose(pn, arr, S.scope);
+}
+function doUndo(from, to) {
+  const u = from.pop(); if (!u) return;
+  to.push({ key: u.key, pn: u.pn, before: C[u.key] && C[u.key][u.pn] ? C[u.key][u.pn].slice() : null });
+  apply(u.key, u.pn, u.before);
+}
+
+// ---------- interface ----------
+const $ = id => document.getElementById(id);
+function renderChars() {
+  $('char').innerHTML = NAMES.map((n, i) => `<option value="${i}">${n.charAt(0) + n.slice(1).toLowerCase()}</option>`).join('');
+  $('char').value = S.ci;
+}
+function actModified(a) { return a.q.some(it => isModified(S.ci, it.p)); }
+// Frame retouchée (image Piskel complète, ou retouche partielle active) dans la vue affichée : le squelette est masqué et bloqué.
+const IMG_IC = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>';
+function imgOf(pn, st) {
+  const d = def(), pk = patchKeyOf(d), T = N.SPR_PATCH[pk] || {}, P = T[pn + '|' + st] || T[pn]; if (!P || P.off) return null;
+  const pt = P[d.kit === 'grog' ? 'R' : (S.dir > 0 ? 'R' : 'L')]; if (!pt) return null;
+  if (!pt.full && ((C[name()] && C[name()][pn]) || (C.tous && C.tous[pn]))) return null;   // retouche partielle désactivée par une pose modifiée (comme dans le jeu)
+  const S2 = SP[pk] || {}; return { full: !!pt.full, mine: S2[pn + '|' + st] === P || S2[pn] === P, act: !!T[pn + '|' + st] };
+}
+const curImg = () => { const a = curAct(), it = curItem(); return a && it ? imgOf(it.p, a.s.split('#')[0]) : null; };
+function renderActs() {
+  const q = $('search').value.trim().toLowerCase();
+  const acts = actsOf(S.ci).filter(a => !q || a.s.toLowerCase().includes(q));
+  $('acts').innerHTML = acts.map(a => {
+    const [s, dbl] = a.s.split('#'), lab = s + (dbl ? ` <small>${BONUS_LAB[dbl] || dbl}</small>` : '');
+    const im = a.q.some(it => imgOf(it.p, s)) ? `<span title="Frame(s) retouchée(s)" style="display:inline-flex">${IMG_IC}</span>` : '';
+    return `<div class="act ${a.s === S.act ? 'on' : ''}" data-a="${a.s}"><span style="display:inline-flex;gap:6px;align-items:center">${lab}${im}</span>${actModified(a) ? '<span class="dot" title="Pose modifiée"></span>' : `<small>${a.q.length}</small>`}</div>`;
+  }).join('') || '<div class="empty">Aucune action</div>';
+}
+function renderPoses() {
+  const a = curAct(); if (!a) { $('poses').innerHTML = ''; return; }
+  const st = a.s.split('#')[0];
+  $('poses').innerHTML = a.q.map((it, i) => { const im = imgOf(it.p, st); return `<span class="chip ${i === S.pi ? 'on' : ''}${im ? ' img' : ''}" data-i="${i}"${im ? ' title="Frame retouchée (' + (im.mine ? 'ton image' : 'retouche du jeu') + ')"' : ''}>${isModified(S.ci, it.p) ? '<span class="dot"></span>' : ''}${im ? IMG_IC : ''}${it.p}</span>`; }).join('');
+}
+function renderJoints() {
+  const pn = curPose(); if (!pn) { $('joints').innerHTML = ''; return; }
+  const arr = poseArr(pn), o = N.POSES[pn]; $('joints').classList.toggle('locked', !!curImg());
+  $('joints').innerHTML = JN.map((n, i) => {
+    const ch = o && (arr[i * 2] !== o[i * 2] || arr[i * 2 + 1] !== o[i * 2 + 1]);
+    return `<div data-j="${i}" class="${i === S.sel ? 'on' : ''}">${ch ? '<b>' + n + '</b>' : n}</div><div class="num">${arr[i * 2]}</div><div class="num">${arr[i * 2 + 1]}</div>`;
+  }).join('');
+}
+function usedIn(pn) {
+  const out = [];
+  NAMES.forEach((n, ci) => (META[n] || []).forEach(a => { if (a.q.some(it => it.p === pn)) out.push({ ci, s: a.s }); }));
+  return out;
+}
+function renderNotes() {   // carte de la frame (v1.0.1212 : panneau compact)
+  const pn = curPose(); if (!pn) return;
+  const o = origin(pn), nm = niceName(name()), I = pxInfo(), im = curImg();
+  $('scopeChar').textContent = 'Seulement ' + nm;
+  $('frameName').textContent = pn;
+  let st = 'Pose d\'origine', cls = '', sub = '';
+  if (im) { st = 'Frame retouchée'; cls = 'lock'; sub = (im.mine ? 'Ton image' : 'Retouche du jeu') + ' · ' + (im.full ? 'image complète' : 'retouche partielle') + ' · ' + (im.act ? 'cette action' : 'toute la pose'); }
+  else if (I.P && I.P.off) { st = 'Retouche désactivée'; cls = 'off'; sub = 'Dessin du code' + (o ? ' · pose modifiée' : ''); }
+  else if (o) { st = 'Pose modifiée'; cls = 'mod'; sub = o === 'char' ? 'Version ' + nm : 'Version commune (tous)'; if (I.P && !I.P.off) sub += ' · retouche du jeu désactivée'; }
+  $('frameState').textContent = st; $('frameState').className = 'fc-badge ' + cls; $('frameSub').textContent = sub;
+  $('fcard').classList.toggle('lock', !!im);
+  const w = o === 'char' && S.scope === 'tous'; $('scopeWarn').hidden = !w; if (w) $('scopeWarn').textContent = nm + ' a sa propre version de cette pose : elle reste prioritaire pour lui.';
+  renderPx();
+}
+function renderStatus() {
+  const st = $('status');
+  st.className = 'status' + (S.dirty ? ' dirty' : fileHandle ? ' saved' : '');
+  st.textContent = S.dirty ? 'Modifications non enregistrées' : fileHandle ? 'Enregistré' : 'Aucune modification';
+  $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
+  $('reset').disabled = !curPose() || !(C[editKey()] && C[editKey()][curPose()]);
+}
+function refreshAll() { renderActs(); renderPoses(); renderJoints(); renderNotes(); renderStatus(); draw(); }
+
+$('char').addEventListener('change', e => { S.ci = +e.target.value; S.act = (actsOf(S.ci).find(a => a.s === S.act) || actsOf(S.ci).find(a => a.s === 'idle') || actsOf(S.ci)[0]).s; S.pi = 0; S.sel = -1; refreshAll(); });
+$('search').addEventListener('input', renderActs);
+function moveAct(d) {   // ↑ / ↓ : action précédente / suivante dans la liste (filtre compris)
+  const q = $('search').value.trim().toLowerCase(), L = actsOf(S.ci).filter(a => !q || a.s.toLowerCase().includes(q)); if (!L.length) return;
+  const i = L.findIndex(a => a.s === S.act), n = Math.max(0, Math.min(L.length - 1, (i < 0 ? 0 : i + d)));
+  if (L[n].s === S.act && i >= 0) return;
+  S.act = L[n].s; S.pi = 0; S.sel = -1; if (S.playing) setPlay(false); refreshAll();
+  const el = $('acts').querySelector('.act.on'); if (el) el.scrollIntoView({ block: 'nearest' });
+}
+function moveFrame(d) {   // ← / → : frame précédente / suivante de l'action
+  const a = curAct(); if (!a || a.q.length < 2) return;
+  S.pi = (S.pi + d + a.q.length) % a.q.length; S.sel = -1; if (S.playing) setPlay(false); refreshAll();
+}
+$('acts').addEventListener('click', e => { const el = e.target.closest('.act'); if (!el) return; S.act = el.dataset.a; S.pi = 0; S.sel = -1; refreshAll(); });
+$('poses').addEventListener('click', e => { const el = e.target.closest('.chip'); if (!el) return; S.pi = +el.dataset.i; refreshAll(); });
+$('joints').addEventListener('click', e => { const el = e.target.closest('[data-j]'); if (!el) return; S.sel = +el.dataset.j; renderJoints(); draw(); });
+for (const [id, k, conv] of [['view-dir', 'dir', Number], ['view-skin', 'alt', v => v === '1'], ['scope', 'scope', String]]) {
+  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[k] = conv(b.dataset.v); $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); refreshAll(); });
+}
+$('onion').addEventListener('click', () => { S.onion = !S.onion; $('onion').classList.toggle('on', S.onion); draw(); });
+$('rigid').addEventListener('click', () => { S.rigid = !S.rigid; $('rigid').classList.toggle('on', S.rigid); });
+$('bones').addEventListener('click', () => { S.bones = !S.bones; $('bones').classList.toggle('on', S.bones); draw(); });
+$('undo').addEventListener('click', () => doUndo(undo, redo));
+$('redo').addEventListener('click', () => doUndo(redo, undo));
+$('reset').addEventListener('click', () => { const pn = curPose(); if (pn) setPose(pn, null, S.scope); });
+
+let playT = null;
+function setPlay(on) {
+  S.playing = on; clearInterval(playT);
+  $('play').querySelector('span').textContent = on ? 'Pause' : 'Lecture';
+  $('playIco').innerHTML = on ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>' : '<polygon points="6 4 20 12 6 20 6 4"/>';
+  if (on) playT = setInterval(() => { const a = curAct(); if (!a) return; S.pi = (S.pi + 1) % a.q.length; renderPoses(); draw(); }, 140);
+  else refreshAll();
+}
+$('play').addEventListener('click', () => setPlay(!S.playing));
+
+// ---------- images Piskel (v1.0.1212 : sprites-custom.js → window.NSF_SPRITES) ----------
+// Une image remplace une frame : clé « pose|action » (cette action) ou « pose » (toutes les actions de la pose), vue droite R / gauche L.
+// Le jeu cherche d'abord « pose|action », puis « pose ». { off: 1 } = retouche d'origine du jeu désactivée.
+const SP = window.NSF_SPRITES = window.NSF_SPRITES || {};
+let spDirty = false, spHandle = null, pxScope = 'act';
+const spPending = new Map();   // image touchée depuis le dernier enregistrement -> image d'avant (historique)
+const patchKeyOf = d => d.patchFrom || (d.skin3 ? d.name + '#3' : d.name);
+function pxInfo() {
+  const d = def(), pk = patchKeyOf(d), pn = curPose(), a = curAct(), st = a ? a.s.split('#')[0] : '';
+  const T = N.SPR_PATCH[pk] || {}, key = T[pn + '|' + st] ? pn + '|' + st : T[pn] ? pn : null, P = key ? T[key] : null;
+  const mine = SP[pk] && key && SP[pk][key] ? SP[pk][key] : null, base = key && N.SPR_PATCH_BASE[pk] ? N.SPR_PATCH_BASE[pk][key] || null : null;
+  return { d, pk, pn, st, key, P, mine, base, side: d.kit === 'grog' ? 'R' : (S.dir > 0 ? 'R' : 'L') };
+}
+function renderPx() {   // boutons Piskel : seulement ceux qui servent
+  if (!curPose()) return;
+  const I = pxInfo(), rem = !!I.mine, off = !!(I.base && !I.mine);
+  $('pxRemove').hidden = !rem; $('pxOff').hidden = !off;
+  $('pxRemove').lastChild.textContent = I.mine && I.mine.off ? 'Réactiver la retouche' : 'Supprimer mon image'; $('pxMore').hidden = !rem && !off;
+  $('pxMirror').parentNode.style.display = I.d.kit === 'grog' ? 'none' : '';
+}
+function spSet(pk, key, e) {
+  const pkk = pk + '\u0001' + key; if (!spPending.has(pkk)) spPending.set(pkk, SP[pk] && SP[pk][key] ? SP[pk][key] : null);
+  if (e) (SP[pk] = SP[pk] || {})[key] = e; else if (SP[pk]) { delete SP[pk][key]; if (!Object.keys(SP[pk]).length) delete SP[pk]; }
+  N.setSprites(SP); spDirty = true; S.dirty = true; refreshAll();
+}
+function pxExport() {
+  const it = curItem(); if (!it) return; const I = pxInfo();
+  renderSprite(itemWithState(it));
+  N.SPR.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${name().toLowerCase().replace(/[^a-z0-9]+/g, '-')}_${I.pn}_${I.st}_${I.side === 'R' ? 'droite' : 'gauche'}.png`; a.click(); });
+  draw();
+  $('saveNote').innerHTML = `PNG exporté (${N.SPR.width} × ${N.SPR.height}). Retouche-le dans Piskel (même taille, ou 2×, 3×), puis <b>Importer PNG</b>.`;
+}
+async function pxImport(file) {
+  const W = N.SPR.width, H = N.SPR.height; let img;
+  try { img = await createImageBitmap(file); } catch (e) { $('saveNote').innerHTML = '<span style="color:var(--bad)">Image illisible : choisis un PNG exporté par Piskel.</span>'; return; }
+  const k = img.width / W;
+  if (k < 1 || k !== Math.round(k) || img.height !== H * k) { $('saveNote').innerHTML = `<span style="color:var(--bad)">Taille incorrecte : ${img.width} × ${img.height} px. L'image doit faire ${W} × ${H} px (ou exactement ${W * 2} × ${H * 2}, ${W * 3} × ${H * 3}…). Pars d'un PNG exporté avec « Exporter PNG ».</span>`; return; }
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, W, H);
+  const D = g.getImageData(0, 0, W, H).data, pal = [], idx = new Map(), cells = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4; if (D[i + 3] < 128) continue;
+    const hex = '#' + [D[i], D[i + 1], D[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('');
+    let j = idx.get(hex); if (j == null) { j = pal.length; pal.push(hex); idx.set(hex, j); } cells.push([x, y, j]);
+  }
+  if (!cells.length) { $('saveNote').innerHTML = '<span style="color:var(--bad)">L\'image est vide (aucun pixel opaque).</span>'; return; }
+  if (pal.length > 256) { $('saveNote').innerHTML = `<span style="color:var(--bad)">Trop de couleurs (${pal.length}) : 256 au maximum. Évite les dégradés et la transparence partielle.</span>`; return; }
+  const I = pxInfo(), key = pxScope === 'act' ? I.pn + '|' + I.st : I.pn, other = I.side === 'R' ? 'L' : 'R';
+  const pt = { full: 1, p: pal, c: cells.map(q => q.join(',')).join(';') }, mir = { full: 1, p: pal, c: cells.map(([x, y, j]) => (W - 1 - x) + ',' + y + ',' + j).join(';') };
+  const cur = (N.SPR_PATCH[I.pk] || {})[key], e = { [I.side]: pt };
+  if (I.d.kit !== 'grog') { if ($('pxMirror').checked) e[other] = mir; else if (cur && cur[other]) e[other] = cur[other]; }
+  spSet(I.pk, key, e);
+  $('saveNote').innerHTML = `Image importée : <b>${niceName(name())} › ${key.replace('|', ' › ')}</b>${e[other] && $('pxMirror').checked ? ' (+ miroir)' : ''}. Clique <b>Enregistrer</b>.`;
+}
+$('pxExport').addEventListener('click', pxExport);
+$('pxImport').addEventListener('click', () => { $('pxFile').value = ''; $('pxFile').click(); });
+$('pxFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) pxImport(f); });
+$('pxRemove').addEventListener('click', () => { const I = pxInfo(); if (I.mine) spSet(I.pk, I.key, null); });
+$('pxOff').addEventListener('click', () => { const I = pxInfo(); if (I.base && !I.mine) spSet(I.pk, I.key, { off: 1 }); });
+$('pxScope').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pxScope = b.dataset.v; [...$('pxScope').children].forEach(x => x.classList.toggle('on', x === b)); });
+function spritesText() {
+  const ks = Object.keys(SP).sort();
+  const body = ks.length ? '{\n' + ks.map(k => `  ${JSON.stringify(k)}: {\n` + Object.keys(SP[k]).sort().map(key => `    ${JSON.stringify(key)}: ${JSON.stringify(SP[k][key])}`).join(',\n') + '\n  }').join(',\n') + '\n}' : '{}';
+  return "// Images Piskel ajoutées avec l'éditeur de poses (pose-editor.html) et publiées depuis le back office (Poses Editor).\n// Ce fichier est écrit par l'éditeur : ne pas le modifier à la main.\nwindow.NSF_SPRITES = " + body + ';\n';
+}
+
+// ---------- enregistrement ----------
+function fileText() {
+  const clean = {}; for (const k of Object.keys(C).sort()) { if (!C[k] || !Object.keys(C[k]).length) continue; clean[k] = {}; for (const p of Object.keys(C[k]).sort()) clean[k][p] = C[k][p]; }
+  const body = Object.keys(clean).length ? '{\n' + Object.entries(clean).map(([k, v]) => `  ${JSON.stringify(k)}: {\n` + Object.entries(v).map(([p, a]) => `    ${JSON.stringify(p)}: [${a.join(', ')}]`).join(',\n') + '\n  }').join(',\n') + '\n}' : '{}';
+  return "// Poses modifiées avec l'éditeur de poses (pose-editor.html).\n// Ce fichier est écrit par l'éditeur : ne pas le modifier à la main.\nwindow.NSF_POSES = " + body + ';\n';
+}
+function cleanPoses() { const o = {}; for (const k of Object.keys(C)) if (C[k] && Object.keys(C[k]).length) o[k] = C[k]; return o; }
+async function publish() {
+  if (!S.dirty) { $('saveNote').innerHTML = 'Rien à publier : aucune modification depuis la dernière publication.'; return; }
+  $('save').disabled = true; $('status').textContent = 'Publication…';
+  try {
+    const summary = [...changed].slice(0, 12).join(', ') + (changed.size > 12 ? '…' : '');
+    const r = await A.call('save', { poses: cleanPoses(), summary: summary || 'Modification des poses' });
+    changed.clear(); S.dirty = false; renderStatus();
+    $('status').className = 'status saved'; $('status').textContent = 'Publié sur GitHub';
+    $('saveNote').innerHTML = 'Publié. Le jeu en ligne sera à jour d\'ici 1 à 2 minutes.' + (r.commit_url ? ' <a href="' + r.commit_url + '" target="_blank" style="color:var(--acc)">Voir sur GitHub</a>' : '') + '<br>Pense à <b>Télécharger</b> pour garder ton Mac à jour.';
+  } catch (e) { $('status').className = 'status dirty'; $('status').textContent = 'Échec de la publication'; $('saveNote').innerHTML = '<span style="color:var(--bad)">' + A.esc(e.message) + '</span>'; }
+  $('save').disabled = false;
+}
+function download() {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([fileText()], { type: 'text/javascript' })); a.download = 'poses-custom.js'; a.click();
+}
+async function save() {
+  if (ONLINE) return publish();
+  const jobs = [['poses', 'poses-custom.js', fileText()]]; if (spDirty) jobs.push(['sprites', 'sprites-custom.js', spritesText()]);
+  const done = [];
+  for (const [k, fn, text] of jobs) {
+    let ok = false;
+    if (window.showSaveFilePicker) {
+      try {
+        let h = k === 'poses' ? fileHandle : spHandle;
+        if (!h) h = await window.showSaveFilePicker({ suggestedName: fn, types: [{ description: k === 'poses' ? 'Poses du jeu' : 'Images Piskel du jeu', accept: { 'text/javascript': ['.js'] } }] });
+        if (h.name !== fn) { if (k === 'poses') fileHandle = null; else spHandle = null; $('saveNote').innerHTML = `<span style="color:var(--bad)">Mauvais fichier : choisis <b>${fn}</b> (fichier choisi : ${h.name}). Rien n'a été écrit dans ce fichier.</span>`; return; }
+        const w = await h.createWritable(); await w.write(text); await w.close();
+        if (k === 'poses') fileHandle = h; else spHandle = h; done.push(h.name); ok = true;
+      } catch (err) { if (err && err.name === 'AbortError') return; if (k === 'poses') fileHandle = null; else spHandle = null; }
+    }
+    if (!ok) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript' })); a.download = fn; a.click(); done.push(fn + ' (téléchargé)'); }
+  }
+  S.dirty = false; spDirty = false; renderStatus(); histRecord(done.join(' + '));
+  const dl = done.some(x => x.includes('téléchargé'));
+  $('saveNote').innerHTML = 'Enregistré : <b>' + done.join('</b>, <b>') + '</b>.' + (dl ? ' Remplace les fichiers du dossier du jeu par les fichiers téléchargés.' : '') + ' Recharge le jeu (play-nsf.html) pour voir le résultat, puis publie dans le back office (Poses Editor).';
+}
+$('save').addEventListener('click', save);
+
+// ---------- historique des enregistrements (v1.0.1211, localStorage nsf_pe_history) ----------
+const HKEY = 'nsf_pe_history';
+const histGet = () => { try { return JSON.parse(localStorage.getItem(HKEY) || '[]') || []; } catch (e) { return []; } };
+function histRecord(file) {
+  const items = [];
+  for (const [pk, before] of pending) {
+    const i = pk.lastIndexOf('|'), nm = pk.slice(0, i), pn = pk.slice(i + 1), after = C[nm] && C[nm][pn] ? C[nm][pn].slice() : null;
+    if (JSON.stringify(before) !== JSON.stringify(after)) items.push({ nm, pn, before, after });
+  }
+  for (const [pkk, before] of spPending) {
+    const [pk, key] = pkk.split('\u0001'), after = SP[pk] && SP[pk][key] ? SP[pk][key] : null;
+    if (JSON.stringify(before) !== JSON.stringify(after)) items.push({ nm: pk, pn: key, img: true, before, after });
+  }
+  spPending.clear();
+  pending.clear(); if (!items.length) return;
+  items.sort((x, y) => x.nm.localeCompare(y.nm) || x.pn.localeCompare(y.pn, undefined, { numeric: true }));
+  const H = histGet(); H.push({ date: new Date().toISOString(), file, items });
+  try { localStorage.setItem(HKEY, JSON.stringify(H.slice(-300))); } catch (e) {}
+}
+const niceName = n => n === 'tous' ? 'Tous les personnages' : n.charAt(0) + n.slice(1).toLowerCase();
+function histActs(nm, pn) { const ci = NAMES.indexOf(nm); return (ci >= 0 ? actsOf(ci) : META.HIRO || []).filter(a => a.q.some(q => q.p === pn)).map(a => a.s.replace('#', ' · ')); }
+function cropPair(cs) {   // recadre avant / après sur le personnage (même cadre pour les deux), agrandi 3x
+  let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (const c of cs) if (c) { const D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (D[(y * c.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  if (x1 < 0) return cs;
+  x0 = Math.max(0, x0 - 3); y0 = Math.max(0, y0 - 3); x1 += 4; y1 += 4; const w = x1 - x0, h = y1 - y0, Z = 3;
+  return cs.map(c => { if (!c) return null; const o = document.createElement('canvas'); o.width = w * Z; o.height = h * Z; const g = o.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, x0, y0, w, h, 0, 0, w * Z, h * Z); return o; });
+}
+function histThumb(nm, pn, arr) {   // dessin de la pose avec le moteur du jeu (arr = null : pose d'origine)
+  const ci = Math.max(0, NAMES.indexOf(nm)), acts = actsOf(ci), a = acts.find(x => !x.s.includes('#') && x.q.some(q => q.p === pn));
+  const it = a ? a.q.find(q => q.p === pn) : { t: 0, air: false, vy: 0, roll: 0, apexT: null, tt: null };
+  window.NSF_POSES = arr ? { [nm]: { [pn]: arr } } : {};
+  try {
+    const d = N.fighterDef(ci, false), f = N.makeFighter(d, 0, 0, 1, false);
+    Object.assign(f, { state: a ? a.s : 'idle', t: it.t, air: it.air, vy: it.vy, roll: it.roll, apexT: it.apexT, throwType: it.tt, ghostDraw: false, flash: 0, tint: null, vx: 0 });
+    N.setForcePose(pn); try { N.drawFighter(f, -9999, -9999); } finally { N.setForcePose(null); }
+  } catch (e) { return null; } finally { window.NSF_POSES = C; }
+  const c = document.createElement('canvas'); c.width = N.SPR.width * 2; c.height = N.SPR.height * 2;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(N.SPR, 0, 0, c.width, c.height); return c;
+}
+function imgThumb(e) {   // image Piskel (vue droite, sinon gauche) dessinée telle quelle
+  const pt = e && !e.off && (e.R || e.L); if (!pt) return null;
+  const c = document.createElement('canvas'); c.width = N.SPR.width; c.height = N.SPR.height; const g = c.getContext('2d');
+  for (const s of pt.c.split(';')) { const [x, y, i] = s.split(',').map(Number); if (!pt.p[i]) continue; g.fillStyle = pt.p[i]; g.fillRect(x, y, 1, 1); }
+  return c;
+}
+function histRender() {
+  const H = histGet().slice().reverse(), sel = $('histChar'), L = $('histList');
+  const names = [...new Set(H.flatMap(e => e.items.map(i => i.nm)))].sort();
+  const v = sel.value; sel.innerHTML = '<option value="">Tous les personnages</option>' + names.map(n => `<option value="${n}">${niceName(n)}</option>`).join(''); sel.value = names.includes(v) ? v : '';
+  const want = sel.value, list = H.map(e => ({ e, items: want ? e.items.filter(i => i.nm === want) : e.items })).filter(x => x.items.length);
+  L.innerHTML = list.length ? '' : '<div class="note">Aucun enregistrement pour l\'instant. Chaque clic sur Enregistrer ajoutera une entrée ici.</div>';
+  for (const { e, items } of list) {
+    const box = document.createElement('div'); box.className = 'he';
+    const dt = new Date(e.date).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    box.innerHTML = `<div class="he-head"><b>${dt}</b><span>${[...new Set(items.map(i => niceName(i.nm)))].join(', ')} · ${items.length} pose${items.length > 1 ? 's' : ''}</span><span>${e.file || ''}</span></div>`;
+    for (const it of items) {
+      const row = document.createElement('div'); row.className = 'hi'; row.dataset.nm = it.nm.replace('#3', ''); row.dataset.pn = it.img ? it.pn.split('|')[0] : it.pn; if (it.img && it.pn.includes('|')) row.dataset.st = it.pn.split('|')[1];
+      const pn0 = it.img ? it.pn.split('|')[0] : it.pn, nm0 = it.nm.replace('#3', ''), stI = it.img ? it.pn.split('|')[1] : null;
+      const st = it.img ? (!it.after ? ['reset', 'Image supprimée'] : it.after.off ? ['reset', 'Retouche du jeu désactivée'] : !it.before ? ['first', 'Nouvelle image Piskel'] : ['', 'Image modifiée']) : !it.before ? ['first', '1re modification'] : !it.after ? ['reset', 'Remise à l\'original'] : ['', 'Modifiée'], acts = stI ? [stI] : histActs(nm0, pn0);
+      row.innerHTML = `<div class="hi-meta"><div><span class="nm">${niceName(it.nm.replace('#3', ''))}${it.nm.endsWith('#3') ? ' (skin 3)' : ''}</span><code>${it.img ? 'image ' + it.pn.replace('|', ' › ') : it.pn}</code><span class="hi-st ${st[0]}">${st[1]}</span></div><div>${acts.length ? 'Utilisée par : ' + acts.join(', ') : 'Pose absente de la liste des actions'}</div></div><div class="hi-th"></div>`;
+      const th = row.querySelector('.hi-th');
+      { const P = [['Avant', it.before], ['Après', it.after]], cs = cropPair(P.map(([, arr]) => it.img ? imgThumb(arr) : histThumb(it.nm, it.pn, arr))); P.forEach(([lab, arr], k) => { const w = document.createElement('div'); if (cs[k]) w.appendChild(cs[k]); w.appendChild(document.createTextNode(lab + (arr && !arr.off ? '' : it.img ? ' (dessin du jeu)' : ' (origine)'))); th.appendChild(w); }); }
+
+      box.appendChild(row);
+    }
+    L.appendChild(box);
+  }
+}
+function histOpen(on) { $('hist').hidden = !on; if (on) histRender(); }
+$('histBtn').addEventListener('click', () => histOpen(true));
+$('histClose').addEventListener('click', () => histOpen(false));
+$('hist').addEventListener('click', e => { if (e.target === $('hist')) histOpen(false); });
+$('histChar').addEventListener('change', histRender);
+$('histList').addEventListener('click', e => {   // ouvrir la pose dans l'éditeur
+  const r = e.target.closest('.hi'); if (!r) return;
+  const ci = NAMES.indexOf(r.dataset.nm); if (ci >= 0) { S.ci = ci; $('char').value = ci; }
+  const acts = actsOf(S.ci), a = (r.dataset.st && acts.find(x => x.s === r.dataset.st && x.q.some(q => q.p === r.dataset.pn))) || acts.find(x => x.q.some(q => q.p === r.dataset.pn));
+  if (a) { S.act = a.s; S.pi = a.q.findIndex(q => q.p === r.dataset.pn); }
+  S.sel = -1; histOpen(false); refreshAll();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hist').hidden) histOpen(false); });
+$('download').addEventListener('click', download);
+$('saveNote').innerHTML = '1er enregistrement : choisis <b>poses-custom.js</b> (et <b>sprites-custom.js</b> si tu as importé une image) dans le dossier du jeu.';
+addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || !$('hist').hidden) return;   // historique ouvert : pas de raccourcis d'édition
+  const mod = e.metaKey || e.ctrlKey, st = e.shiftKey ? 2 : .5;
+  if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+  else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? doUndo(redo, undo) : doUndo(undo, redo); }
+  else if (e.key === ' ') { e.preventDefault(); setPlay(!S.playing); }
+  else if (e.key === 'Escape' && S.sel >= 0) { S.sel = -1; renderJoints(); draw(); }
+  else if (S.sel < 0 && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); moveAct(e.key === 'ArrowUp' ? -1 : 1); }   // aucune articulation choisie : action précédente / suivante
+  else if (S.sel < 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); moveFrame(e.key === 'ArrowLeft' ? -1 : 1); }   // frame précédente / suivante
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); nudge(-st, 0); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); nudge(st, 0); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); nudge(0, -st); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); nudge(0, st); }
+});
+
+function boot() {
+  renderChars();
+  S.act = (actsOf(0).find(a => a.s === 'idle') || actsOf(0)[0]).s;
+  refreshAll();
+}
+const A = null, ONLINE = false;   // outil local uniquement : la publication en ligne se fait dans le back office (nsf-admin-n.html › POSES EDITOR)
+if (ONLINE) {
+  document.body.style.visibility = 'hidden';
+  A.require().then(async user => {
+    document.body.style.visibility = '';
+    A.profileButton($('pslot'), user, { beforeLogout: () => !S.dirty || confirm('Des modifications ne sont pas publiées. Se déconnecter quand même ?') });
+    $('download').style.display = '';
+    $('save').lastChild.textContent = ' Publier';
+    $('save').title = 'Publier sur GitHub (Cmd + S)';
+    $('saveNote').innerHTML = '<b>Publier</b> met à jour poses-custom.js sur GitHub : le jeu en ligne change d\'ici 1 à 2 minutes. <b>Télécharger</b> te donne une copie pour le dossier du jeu sur ton Mac.';
+    boot();
+    try {
+      const r = await A.call('get');
+      for (const k of Object.keys(C)) delete C[k];
+      Object.assign(C, r.poses || {});
+      S.dirty = false; refreshAll();
+    } catch (e) { $('saveNote').innerHTML = '<span style="color:var(--warn)">' + A.esc(e.message) + '</span>'; }
+  }).catch(e => { document.body.style.visibility = ''; alert(e.message); });
+} else boot();
+window.__EDITOR = { constrain, S, C, refreshAll, moveJoint, jointsPx, itemWithState, curItem, poseArr, fileText };
+})();
+</script>
+</body>
+</html>
