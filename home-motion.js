@@ -390,6 +390,7 @@
     grog:   { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1','gq0','gq1'], cx: 62.5, special: 'quake', fb: ['#ffffff','#a8f4ff','#2fb4ff','#1458c4'], tips: { punch_1:[85,44], kick_1:[89,46], fpunch_1:[87,44], special_1:[82,48] } },
     granyt: { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 61.5, special: 'apple', fb: ['#ffffff','#ffb0a0','#ff3a2a','#8a0a10'], tips: { punch_1:[89,47], kick_1:[88,48], fpunch_1:[95,60], upper_0:[90,60], special_1:[83,46] } },
     jack:   { f: ['idle_0','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 62.5, special: 'goldbar', bills: true, fb: ['#ffffff','#fff2a0','#f6d248','#c6842a'], tips: { punch_1:[83,47], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } },   // 2026-12-09 : GOLDEN JACK : A = lingot d'or lance en cloche ; coups normaux : billets qui s'envolent
+    barnaby: { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','gun_0','gun_1'], cx: 60, special: 'shotgun', fb: ['#ffffff','#fff2a0','#ffa83a','#a85a1a'], tips: { punch_1:[84,47], kick_1:[88,49], fpunch_1:[84,46] } },   // 2026-12-25 : BARNABY ; SPECIAL = coup de fusil (flamme plate, balle dorée, recul)
     raven:  { f: ['idle_0','idle_1','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 59.5, special: 'glitch', fb: ['#ffffff','#9af8ff','#c050ff','#5a1e9a'], tips: { punch_1:[88,47], kick_1:[90,50], fpunch_1:[88,46], special_1:[84,50] } },   // 2026-12-16 : GLITCH RAVEN ; SPECIAL = désintégration en pixels (haut → bas), puis réapparition (bas → haut)
     vane:   { f: ['idle_0','punch_0','punch_1','kick_0','kick_1','fpunch_0','fpunch_1','upper_0','special_0','special_1'], cx: 61,   special: 'void', fb: ['#ffffff','#e0b0ff','#8a2ad0','#2a0a4a'], tips: { punch_1:[83,48], kick_1:[88,50], fpunch_1:[84,46], special_1:[80,50] } }
   };
@@ -433,7 +434,7 @@
     const key = (slide.querySelector('.fighter-art')?.getAttribute('src') || '').match(/(?:sel|card)_([a-z]+)\./)?.[1];
     const data = MOVES[key]; const versions = slide.querySelector('.fighter-versions');
     if (!data || !versions) return;
-    const SHEET_V = { zephyr: 7, nyx: 7, vesper: 8, grog: 7, granyt: 1, axel: 7, jack: 1, raven: 1 };   // version par planche : l'augmenter quand fighter-moves/<clé>.png est refaite
+    const SHEET_V = { zephyr: 7, nyx: 7, vesper: 8, grog: 7, granyt: 1, axel: 7, jack: 1, barnaby: 1, raven: 1 };   // version par planche : l'augmenter quand fighter-moves/<clé>.png est refaite
     const sheet = new Image(); sheet.src = `fighter-moves/${key}.png?v=${SHEET_V[key] || 6}`;
     const pxCard = versions.querySelectorAll('.version-card')[1];
     const makeCard = (mode, label, card) => {
@@ -454,6 +455,8 @@
         ? { w: 124, off: .2, steps: [['idle_0', 560], ['special_0', 120], ['special_1', 420], ['idle_0', 1500]] }
         : mode === 'special' && data.special === 'sonic'   // Kael's SONIC WAVE: a straight right that fires a long electric wave
         ? { w: 124, off: .2, steps: [['idle_0', 560], ['fpunch_0', 90], ['fpunch_1', 300], ['fpunch_0', 170], ['idle_0', 1300]] }
+        : mode === 'special' && data.special === 'shotgun'   // BARNABY's SHOTGUN: he aims, fires a golden slug, the recoil lifts the barrel
+        ? { w: 124, off: .2, steps: [['idle_0', 560], ['gun_0', 420], ['gun_1', 170], ['gun_0', 520], ['idle_0', 1000]] }
         : mode === 'special' && data.special === 'goldbar'   // GOLDEN JACK's GOLD BAR: he throws a gold ingot in a low arc, it lands with a golden flash
         ? { w: 124, off: .2, steps: [['idle_0', 560], ['special_0', 220], ['special_1', 380], ['idle_0', 2200]] }
         : mode === 'special' && data.special === 'apple'   // GRANY-T's APPLE MINE: she throws an apple in an arc, it rolls, blinks and blows up
@@ -871,6 +874,21 @@
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a;
         for (let n = 0; n < 8; n++) { const an = -Math.PI * (n + .5) / 8, rr = 2 + pt * 1.1; px(g, Math.round(x + Math.cos(an) * rr) - 1, Math.round(gy - 3 + Math.sin(an) * rr * .8) - 1, 2, 2, n % 2 ? '#fff2a0' : '#f6d248'); }
         g.restore();
+      }
+    } else if (p.mode === 'special' && !reduce && data.special === 'shotgun') {
+      // port of BARNABY's shotgun: long flat flame at the muzzle (7 frames), golden slug with a fiery trail, a thin puff of smoke
+      const fr = (tLoop - steps[0][1] - steps[1][1]) / 16.67, mx = ox + 91, my = 47 - VIEW_TOP;
+      if (fr >= 0) {
+        const x = mx + 4 + fr * 3.2;
+        if (x < cv.width + 24) {
+          for (let n = 0; n < 18; n++) { g.globalAlpha = Math.max(0, .85 - n / 20); if (x - n > mx) px(g, x - n, my, 1, n < 7 ? 2 : 1, n < 4 ? '#fff2a0' : n < 10 ? '#ffa83a' : '#e0601a'); }
+          g.globalAlpha = 1; px(g, x, my - 1, 4, 3, '#c6842a'); px(g, x, my - 1, 4, 2, '#f6d248'); px(g, x + 1, my - 1, 3, 1, '#ffffff');
+        }
+        if (fr < 7) {
+          const k = fr / 7, L = 8 + 16 * k, H = 5 * (1 - k) + 1;
+          g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(mx + 5, my, 1, mx + 5, my, 26); gr.addColorStop(0, `rgba(255,190,80,${.7 * (1 - k)})`); gr.addColorStop(1, 'rgba(255,110,20,0)'); g.fillStyle = gr; g.fillRect(mx - 21, my - 26, 52, 52); g.restore();
+          for (let q = 0; q < L; q++) { const u = q / L, h = Math.max(1, Math.round(H * Math.sin(Math.PI * Math.min(1, .25 + u * .8)))); px(g, mx + q, my - (h >> 1), 1, h, u < .3 ? '#ffffff' : u < .6 ? '#fff2a0' : u < .85 ? '#ffa83a' : '#e0601a'); }
+        } else if (fr < 40) { const k = (fr - 7) / 33; for (let n = 0; n < 4; n++) { g.globalAlpha = .4 * (1 - k); px(g, Math.round(mx + n * 3 + Math.sin(fr * .15 + n) * 1.5), Math.round(my - 3 - k * 9 - n), 2, 2, '#c8c0b4'); } g.globalAlpha = 1; }
       }
     } else if (p.mode === 'special' && !reduce && data.special !== 'glitch') {   // GLITCH RAVEN : pas de projectile (désintégration seulement)
       const launch = steps[0][1] + steps[1][1];

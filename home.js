@@ -11,6 +11,7 @@
     {name:'Grog', file:'grog', pixel:'grog-pixel-form.png?v=2', tags:['Heavyweight','Ground fire'], bio:'A towering powerhouse who brings crushing blows and ground-level fire.'},
     {name:'GRANY-T', file:'granyt', art:'card_granyt.webp?v=1', pixel:'granyt-pixel-form.png?v=1', price:'1 200', tags:['Unlockable','Apple bombs'], bio:'A Terminator grandma with robot limbs, explosive apples, a laser cannon and a thunder rolling pin.'},
     {name:'GOLDEN JACK', file:'jack', pixel:'jack-pixel-form.png?v=1', price:'1 200', tags:['Unlockable','Gold bars'], bio:'A flashy millionaire brawler: every punch sends his cash flying, his gold bars hit like trucks and his eyes fire a golden laser.'},
+    {name:'BARNABY', file:'barnaby', pixel:'barnaby-pixel-form.png?v=1', price:'5 000', tags:['Unlockable','Steampunk arsenal'], bio:'A steampunk inventor with a full arsenal in his backpack: shotgun, flamethrower, dynamite, capture net and folding shield. When his gauge is full he deploys his golden armour with mechanical wings, a sword and a torso laser.'},
     {name:'GLITCH RAVEN', file:'raven', pixel:'raven-pixel-form.png?v=1', price:'5 000', tags:['Unlockable','Glitch'], bio:'A corrupted skull fighter made of other fighters\' code: every 5 seconds he copies the moves of another fighter, swaps places with his foe and hacks their controls.'},
     {name:'Lord Vane', file:'vane', pixel:'vane-pixel-form.png', tags:['Control','Dark energy'], bio:'A composed combatant who mixes measured strikes with controlled energy attacks.'},
   ];
